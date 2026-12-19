@@ -26,6 +26,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Devices that already ran a schema version keep it forever, so its exported JSON must never change.
+      - name: Check shipped Room schemas are unchanged
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-status --no-renames "$BASE" -- app/schemas | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Exported Room schemas that already exist were changed or removed. Add a new database version and migration instead."
+            echo "$changed"
+            exit 1
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
