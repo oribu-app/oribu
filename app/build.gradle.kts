@@ -4,6 +4,7 @@
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.aboutlibraries.android)
 }
@@ -145,6 +146,10 @@ android {
         // switch (confirmed by comparing against Rokku, which declares this and doesn't flicker).
         generateLocaleConfig = true
     }
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 kotlin {

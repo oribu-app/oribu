@@ -20,7 +20,7 @@ import app.oribu.data.db.entity.*
         GamePlaythroughEntity::class,
     ],
     version = 16,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
