@@ -2,189 +2,21 @@
 
 Native Android app (Kotlin + Jetpack Compose) for personal tracking of games, manga, webtoons, series, movies and books. No server of its own, no account. All data stays locally on the device.
 
-> The project was migrated from Flutter to native Kotlin/Compose. The old Flutter version is archived at `../assets/flutter-legacy` (outside this repository) and serves only as historical reference — don't edit it or treat it as a source of truth.
->
 > The project is called **Oribu** everywhere. Its earlier name must not appear in code, docs, commits or release notes — replace any leftover you find.
 
----
+## Stack
 
-## Stack and main dependencies
+Kotlin, Jetpack Compose, Room (KSP codegen), Gradle Kotlin DSL with plugins via `libs.versions.toml`, Compose Navigation, Gson, WorkManager. HTTP: OkHttp (`libs.okhttp`, `libs.okhttp.logging`), one `OkHttpClient()` per `*Service.kt`; no Retrofit or Ktor.
 
-| Component | Technology |
-|---|---|
-| Language | Kotlin |
-| UI | Jetpack Compose |
-| Local database | Room (`androidx.room`) |
-| Build | Gradle Kotlin DSL (`build.gradle.kts`), plugins via `libs.versions.toml`, KSP for codegen |
-| Navigation | Compose Navigation (`MainNavGraph.kt`, `Routes.kt`) |
-| Serialization | Gson |
-| Background tasks | WorkManager (`CacheUpdateWorker.kt`) |
-| HTTP | OkHttp (`libs.okhttp`, `libs.okhttp.logging`), one `OkHttpClient()` per `*Service.kt`; no Retrofit or Ktor |
+## Code layout
 
----
+Packages live under `app/src/main/kotlin/app/oribu/`: `data/` (Room `db/` with `dao/` and `entity/`, `repository/`, `backup/`), `model/`, `service/` (one `*Service.kt` per API; `*SearchService.kt` orchestrate the fallbacks; `sync/`), `worker/`, `util/` and `ui/` (`theme/`, `navigation/`, `components/`, `screens/<hobby>/`). Static datasets live in `app/src/main/assets/`.
 
-## Folder structure
-
-```
-app/src/main/kotlin/app/oribu/
-  MainActivity.kt
-  OribuApp.kt
-
-  data/
-    db/
-      AppDatabase.kt              # @Database Room, migrations, schemaVersion
-      DB.kt                       # Singleton/DI access to the database
-      dao/
-        MediaItemDao.kt
-        MediaDetailsCacheDao.kt
-        FilmeListaDao.kt
-        GameCacheDao.kt
-        SerieEpisodioDao.kt
-      entity/
-        MediaItemEntity.kt
-        MediaDetailsCacheEntity.kt
-        FilmeListaEntity.kt
-        GameCacheEntity.kt
-        SerieEpisodioEntity.kt
-    repository/
-      MediaRepository.kt          # MediaItem CRUD
-      MediaCacheRepository.kt     # Read/write of the JSON cache in the database
-
-  model/
-    MediaItem.kt
-    MediaType.kt
-    MediaStatus.kt
-    GameConsole.kt
-    ApiSearchResult.kt
-
-  service/
-    ApiServices.kt          # Central registry of all API services
-    Secrets.kt              # Loads secrets.json from app/src/main/assets at runtime
-    TmdbService.kt          # TMDB — movies and series
-    IgdbService.kt          # IGDB — games
-    HltbService.kt          # HowLongToBeat — game playtime
-    ItadService.kt          # IsThereAnyDeal — game prices
-    SteamGridDbService.kt   # SteamGridDB — fallback game cover + source for the "Change cover" picker (personal API key).
-                            #   An item cover hosted on steamgriddb.com (isSteamGridDbUrl) wins over the cached IGDB one.
-    RetroAchievementsService.kt # RetroAchievements — achievements for retro-console games (username + personal Web API key)
-    GameSearchService.kt
-    GameCacheService.kt
-    GameDatasetImporter.kt
-    AniListService.kt       # AniList (GraphQL) — main source for manga/webtoons + progress sync
-    MangaDexService.kt      # MangaDex — search/detail fallback and latest chapter count for ongoing series
-    MangaBakaService.kt     # MangaBaka — third manga fallback (no auth)
-    MangaSearchService.kt   # Orchestrates AniList → MangaDex → MangaBaka
-    KitsuService.kt         # Kitsu — anime fallback (no auth)
-    AnimeSearchService.kt   # Orchestrates AniList (anime) → Kitsu
-    GoogleBooksService.kt   # Google Books — books
-    OpenLibraryService.kt   # Open Library — books (fallback)
-    HardcoverService.kt     # Hardcover (GraphQL) — optional third book fallback (personal API token)
-    BookSearchService.kt    # Orchestrates Google Books → Open Library → Hardcover
-    SteamService.kt         # Steam Web API — library and achievements
-    PsnService.kt           # PSN — unfinished/unwired: needs a real account session token and nothing calls
-                            #   ApiServices.setPsnToken(). Intentionally NOT finished (account-login
-                            #   integrations are out of scope — see the website's privacy page).
-    MediaCacheService.kt    # Orchestrates the cache: fetch + comparison + persistence
-
-  worker/
-    CacheUpdateWorker.kt    # Daily cache-refresh task (WorkManager)
-
-  ui/
-    theme/
-      AppTheme.kt
-      Color.kt              # Colors by media type, platforms and app themes
-    navigation/
-      Routes.kt
-      MainNavGraph.kt
-    components/
-      SharedComponents.kt
-      CredentialCard.kt         # Shared credential card: service logo tile, fields, status line, test/reset buttons
-      ServiceCredentialsList.kt # Settings → Integrations: search/metadata keys (built-in or user's own)
-      TrackingAccountsList.kt   # Settings → Tracking: user accounts grouped by hobby (never built-in keys)
-    screens/
-      HomeScreen.kt
-      SearchScreen.kt
-      HistoryScreen.kt
-      StatsScreen.kt
-      CalendarScreen.kt
-      SettingsScreen.kt
-
-      games/
-        GamesScreen.kt
-        AddGameScreen.kt
-        GameDetailScreen.kt
-        CoverPickerScreen.kt    # SteamGridDB cover picker (games/cover), result returned via CoverPickerNav.kt
-      films/
-        FilmsScreen.kt
-        AddFilmScreen.kt
-        FilmDetailScreen.kt
-      series/
-        SeriesScreen.kt
-        AddSeriesScreen.kt
-        SeriesDetailScreen.kt
-      manga/
-        MangaScreen.kt
-        AddMangaScreen.kt       # Also adds anime (type parameter)
-        MangaDetailScreen.kt    # Also the anime detail screen
-        ProgressVocabulary.kt   # Chapters/reading vs episodes/watching for those shared screens
-      books/
-        BooksScreen.kt
-        AddBookScreen.kt
-        BookDetailScreen.kt
-
-assets/
-  data/                      # static datasets (e.g. game import)
-  trofeus/                   # PSN trophy icons/data
-```
-
----
+`PsnService.kt` is unfinished/unwired: it needs a real account session token and nothing calls `ApiServices.setPsnToken()`. Intentionally NOT finished (account-login integrations are out of scope — see the website's privacy page).
 
 ## Database (Room)
 
-**Current schema: v16** (see `AppDatabase.kt` for the full migration history)
-
-Main entities:
-
-### `MediaItemEntity` (table `media_items`)
-Main fields: `id`, `tipo`, `titulo`, `status`, `nota`, `comentario`, `capaUrl`, `dataAdicaoMs`, `dataConclusaoMs`, `favorito`, `idExterno`, `fonteApi`.
-
-Type-specific fields:
-- **Game:** `console`, `horasJogadasMinutos`, `conquistasDesbloqueadas`, `conquistasTotal`, `trofeusOuro`, `trofeusPrata`, `trofeusBronze`, `trofeuPlatina`, `desenvolvedor`
-- **Manga/Book/Series:** `progressoAtual`, `progressoTotal`
-- **Movie/Series:** `streamingPlataforma`
-- **All:** `dataLancamentoMs`, `genero`
-- **Movie/Series:** `animacao` (v16) — Western animation flag (`MediaItem.isAnimation`), set by
-  `MediaCacheService` from TMDB details (Animation genre id 16 + non-Japanese original language)
-- Fields added in the most recent migrations (v7-v10): `dataInicioLeituraMs`, `dataReleituraMs`, `dataConclusaoHistoriaMs`, `dataConclusaoExtrasMs`, `dataConclusaoPlatinaMs`
-
-### `MediaDetailsCacheEntity` (table `media_details_cache`)
-Cache of the full API details per item. Fields: `mediaItemId`, `dadosJson` (full JSON), `ultimaVerificacaoMs`.
-
-### `FilmeListaEntity` / list-item table (`filme_listas`, `filme_lista_itens`)
-Custom movie lists.
-
-### `GameCacheEntity` (table `game_cache`)
-Cache of game metadata (name, GB/IGDB ids, cover, genres, platforms etc.).
-
-### `SerieEpisodioEntity` (table `serie_episodios_assistidos`)
-Tracks watched episodes per series (season, episode, date).
-
-### Access via the DB singleton
-
-```kotlin
-import app.oribu.data.db.DB
-
-// Reading/writing items — via MediaRepository / DAOs
-mediaRepository.salvar(item)
-mediaRepository.atualizar(item)
-mediaRepository.deletar(id)
-mediaRepository.porTipo(MediaType.MOVIE)
-
-// Details cache — via MediaCacheRepository
-mediaCacheRepository.carregar(mediaItemId)
-mediaCacheRepository.salvar(mediaItemId, dadosJson)
-mediaCacheRepository.deletar(mediaItemId)
-```
+Current schema and migration history: `AppDatabase.kt`. Entities live in `data/db/entity/`, DAOs in `data/db/dao/`; access items through `MediaRepository` and the details cache through `MediaCacheRepository`.
 
 ### Tracking sync (`service/sync/`)
 
@@ -226,21 +58,17 @@ fresh install, and diverges from anyone who already has the app with that
 schema applied. Any schema change is always a **new** `Migration`, never an
 edit to an existing one.
 
+Room exports every schema version to `app/schemas/`: commit the new JSON with
+the migration. CI fails a push to `master` (before the nightly is built) or a PR
+that changes or removes an existing schema JSON.
+
 ### After any change to entities/DAOs
 
 Increment `version` in `@Database` (`AppDatabase.kt`) and add a new `Migration` in the companion object following the existing pattern (`MIGRATION_N_N+1`), registering it when `Room.databaseBuilder` is created. There's no manual build_runner/codegen — Room uses KSP automatically during the Gradle build.
 
----
-
 ## Main models
 
-### MediaType
-```kotlin
-enum class MediaType(val label: String, val dbValue: String) {
-    GAME, MANGA, WEBTOON, SERIES, ANIME, MOVIE, BOOK
-}
-```
-`dbValue` keeps the original Portuguese names (`jogo`, `manga`, `webtoon`, `serie`, `filme`, `livro`) for compatibility with the schema migrated from Flutter/Drift; `ANIME` is `anime`.
+Models live in `model/`. `MediaType.dbValue` keeps the original Portuguese names (`jogo`, `manga`, `webtoon`, `serie`, `filme`, `livro`) for compatibility with the schema migrated from Flutter/Drift; `ANIME` is `anime`.
 
 **Anime vs. animation (same split as Tonkatsu Box):** `ANIME` is its own type backed by AniList (Kitsu
 fallback), tracked by episode on the manga screens (`ProgressVocabulary`) and synced with the user's
@@ -251,43 +79,15 @@ filterable in its tab and counted apart in stats.
 first access (no default), changeable in Settings → General. Each item keeps its own type, so
 tracking always follows the item, not the tab.
 
-### MediaStatus
-```kotlin
-enum class MediaStatus(val label: String, val dbValue: String) {
-    // Games
-    COMPLETED, FINISHED, PLAYING, REPLAYING, PLATINUM,
-    // Movies
-    WATCHED, WATCHING, REWATCHING,
-    // Series
-    CONCLUDED, HISTORY, WAITING_EPISODES,
-    // Manga/Books
-    READ, READING, REREADING, ON_HOLD,
-    // All
-    QUEUED, DROPPED, WAITING_RELEASE
-}
-```
+The statuses each type/platform offers come from the `for*()` lists in the `MediaStatus` companion object.
 
-Per type/platform list methods (`MediaStatus` companion object):
-- `forSteam()`, `forPlayStation()`, `forNintendo()`, `forOtherGames()` — variations per game platform
-- `forMovie()` → [WATCHED, REWATCHING, QUEUED, WAITING_RELEASE]
-- `forSeries()` / `forSeriesAdd()` → [WATCHING, REWATCHING, QUEUED, HISTORY]
-- `forManga()` → [READING, REREADING, ON_HOLD, READ, QUEUED, WAITING_RELEASE]
-- `forMangaAdd()` → [READING, REREADING, QUEUED]
-- `forAnime()` → [WATCHING, REWATCHING, ON_HOLD, WATCHED, QUEUED]
-- `forAnimeAdd()` → [WATCHING, REWATCHING, QUEUED]
-- `forBook()` → [READING, REREADING, READ, QUEUED, DROPPED]
-- `forBookAdd()` → [READING, REREADING, QUEUED]
-
-### MediaItem
-Kotlin data class — use `.copy()` for immutable updates (equivalent to Flutter's `copyWith()`). The `idExterno` and `fonteApi` fields identify the origin in the API.
-
----
+`MediaItem` is a Kotlin data class — use `.copy()` for immutable updates. The `idExterno` and `fonteApi` fields identify the origin in the API.
 
 ## Cache and data refresh
 
 ### Mandatory pattern on every detail screen
 
-Load the cache from the database immediately (sync/local) and trigger a background check via `MediaCacheService`, without blocking the UI — equivalent to the `_carregarCache()` + `doubleCheck()` pattern from the Flutter version.
+Load the cache from the database immediately (sync/local) and trigger a background check via `MediaCacheService` (`doubleCheck()`), without blocking the UI.
 
 ### When adding an item to the library
 Call `MediaCacheService` to populate the cache immediately after saving the item to the database (`MediaRepository`), using the id generated by Room.
@@ -304,8 +104,6 @@ Call `MediaCacheService` to populate the cache immediately after saving the item
 
 ### Manga progress sync via AniList
 If `anilist_username` is set in `secrets.json`, every cache update for a manga/webtoon added via AniList (`apiSource == "anilist"`) queries the user's public AniList list (`AniListService.getUserProgress`) and only advances `currentProgress` when the remote value is greater than the local one — it never regresses a more recent manual edit. No OAuth required (same static-credential logic already used by Steam/PSN); only works if the user's AniList profile isn't private.
-
----
 
 ## APIs per media type
 
@@ -326,14 +124,7 @@ TMDB's line is the exact notice its API terms require ("This product uses the TM
 endorsed or certified by TMDB.") and stays in English in every language. **When adding a data
 source, add it to `providers` in `CreditsScreen.kt`** (and a `ServiceLogo` if it has a logo).
 
-### Availability checked before use
-```kotlin
-if (!secrets.tmdbConfigurado) { /* show error */ }
-if (!secrets.igdbConfigurado) { /* show error */ }
-if (!secrets.steamConfigurado) { /* show error */ }
-if (!secrets.itadConfigurado) { /* show error */ }
-```
-Availability flags live in `Secrets` (`app/src/main/kotlin/app/oribu/service/Secrets.kt`), loaded once (singleton) from `secrets.json`.
+Availability flags (`tmdbConfigurado`, `igdbConfigurado`, `steamConfigurado`, `itadConfigurado`…) live in `Secrets` (`app/src/main/kotlin/app/oribu/service/Secrets.kt`), loaded once (singleton) from `secrets.json`; check them before using a service and show an error when missing.
 
 ### Built-in keys vs. user keys
 
@@ -361,79 +152,13 @@ Bundled keys ship inside a public APK and can be extracted — register them on 
 account (not a personal one) so they can be rotated without touching anyone's own keys.
 
 ### secrets.json (`app/src/main/assets/secrets.json`, never commit)
-```json
-{
-  "tmdb_bearer_token": "eyJhbGci...",
-  "igdb_client_id": "abc123",
-  "igdb_client_secret": "xyz789",
-  "google_books_api_key": "AIza...",
-  "anilist_client_id": "12345",
-  "anilist_username": "your_anilist_username",
-  "steam_api_key": "ABCD1234",
-  "steam_id": "76561198XXXXXXXXX",
-  "itad_api_key": "...",
-  "steamgriddb_api_key": "...",
-  "retroachievements_username": "your_ra_username",
-  "retroachievements_api_key": "...",
-  "hardcover_api_token": "eyJhbGci... (with or without the \"Bearer \" prefix)"
-}
-```
+Keys are the ones parsed in `Secrets.kt` (`tmdb_bearer_token`, `igdb_client_id`/`igdb_client_secret`, `google_books_api_key`, `anilist_client_id`, `anilist_username`, `steam_api_key`, `steam_id`, `itad_api_key`, `steamgriddb_api_key`, `retroachievements_username`/`retroachievements_api_key`, `hardcover_api_token`).
 
----
+## Routes and colors
 
-## Routes (Compose Navigation)
+Routes are defined in `Routes.kt` and wired in `MainNavGraph.kt`. Passing an object between screens: follow the existing NavGraph pattern (savedStateHandle / route arguments), check `MainNavGraph.kt` for the mechanism in use before adding new routes with complex parameters.
 
-Defined in `Routes.kt` and wired in `MainNavGraph.kt`.
-
-| Route | Screen |
-|---|---|
-| `home` | HomeScreen |
-| `games` | GamesScreen |
-| `games/add` | AddGameScreen |
-| `games/detail` | GameDetailScreen |
-| `games/cover` | CoverPickerScreen |
-| `films` | FilmsScreen |
-| `films/add` | AddFilmScreen |
-| `films/detail` | FilmDetailScreen |
-| `series` | SeriesScreen |
-| `series/add` | AddSeriesScreen |
-| `series/detail` | SeriesDetailScreen |
-| `manga` | MangaScreen |
-| `manga/add` | AddMangaScreen |
-| `manga/detail` | MangaDetailScreen |
-| `anime/add` | AddMangaScreen (type = ANIME) |
-| `anime/detail` | MangaDetailScreen |
-| `books` | BooksScreen |
-| `books/add` | AddBookScreen |
-| `books/detail` | BookDetailScreen |
-| `search` | SearchScreen |
-| `settings` | SettingsScreen |
-| `history` | HistoryScreen |
-| `stats` | StatsScreen |
-| `calendar` | CalendarScreen |
-
-Passing an object between screens: follow the existing NavGraph pattern (savedStateHandle / route arguments), check `MainNavGraph.kt` for the mechanism in use before adding new routes with complex parameters.
-
----
-
-## Colors per media type (Color.kt)
-
-```kotlin
-ColorJogo        // #7B1FA2 (purple)
-ColorManga       // #E91E63 (pink)
-ColorWebtoon     // #00BCD4 (cyan)
-ColorSerie       // #1976D2 (blue)
-ColorFilme       // #FF6F00 (orange)
-ColorLivro       // #388E3C (green)
-ColorSteam       // #1B2838
-ColorPlayStation // #00439C
-ColorNintendo    // #E4000F
-ColorXbox        // #107C10
-```
-
-`Color.kt` also defines `appThemes`: a list of `AppThemeDefinition` (themes named Neko, Tako, Yin, Doki, Oceano, Meia-noite) with seeds and background/surface colors for dark/light.
-
----
+Colors per media type and platform, and the app themes (`appThemes`), live in `ui/theme/Color.kt`.
 
 ## Settings design system
 
@@ -442,8 +167,6 @@ follows (screen shell, section headers, switch/click rows), with the reusable Co
 blocks in `ui/screens/settings/SettingsComponents.kt`. Use those components instead of ad hoc
 `Scaffold`/`ListItem`/`Switch` when touching any Settings screen. Currently scoped to Settings
 only — other parts of the app aren't covered by this doc.
-
----
 
 ## Localization
 
@@ -468,8 +191,6 @@ source of truth, going forward.
 - **CHANGELOG, code comments, docs**: write these in English from now on, regardless of what
   language a given conversation happens in.
 
----
-
 ## Code conventions
 
 ### Naming and null-safety (Kotlin)
@@ -491,7 +212,7 @@ repo: the `commitCount` comment in `app/build.gradle.kts` (explaining the
 fallback outside a git repo).
 
 ### Lists and grids
-Follow the visual pattern from the Flutter version: `LazyVerticalGrid` with 3 columns and a portrait cover ratio (~0.56), unless the current Compose implementation already diverges — check the list `*Screen.kt` files before assuming.
+`LazyVerticalGrid` with 3 columns and a portrait cover ratio (~0.56), unless the current Compose implementation already diverges — check the list `*Screen.kt` files before assuming.
 
 ### Grid cards
 Portrait cover + title below. No status, rating or any other info on the card. Status and details live on the detail screen.
@@ -500,9 +221,7 @@ Portrait cover + title below. No status, rating or any other info on the card. S
 Always persist via `MediaRepository`/`MediaCacheRepository` (never just local in-memory state). When removing an item, also delete the matching cache (`MediaCacheRepository.deletar(id)`).
 
 ### Duplicate detection in search
-Search must identify items whose `idExterno` already exists in the library (same pattern as the Flutter version's `existingIds`) and flag duplicates in the results UI.
-
----
+Search must identify items whose `idExterno` already exists in the library (`existingIds`) and flag duplicates in the results UI.
 
 ## Series-specific logic
 
@@ -515,26 +234,6 @@ Checks happen at:
 1. `SeriesScreen` initialization — validates series in `WAITING_RELEASE`
 2. When marking the last watched episode on the detail screen
 3. `CacheUpdateWorker`'s daily routine — checks every series
-
----
-
-## Useful commands
-
-```bash
-# Debug build
-./gradlew assembleDebug
-
-# Install on device/emulator
-./gradlew installDebug
-
-# Release build
-./gradlew assembleRelease
-
-# Run tests
-./gradlew test
-```
-
----
 
 ## Quick test APK (for chat delivery — overrides the `test-apk` skill defaults)
 
@@ -564,8 +263,6 @@ Why this combination and not another build type/ABI:
 If the resulting APK still doesn't fit in chat (e.g. after the app grows
 further), report the size and ask before trying another build type or ABI.
 
----
-
 ## Definition of done
 
 Before reporting a task as complete, follow this order:
@@ -587,12 +284,9 @@ Before reporting a task as complete, follow this order:
 If lint or tests fail, fix and repeat from step 1 — don't skip steps or
 report the task done with a red gate.
 
----
-
 ## What NOT to do
 
 - Don't commit `secrets.json` (`app/src/main/assets/secrets.json`)
 - Don't fetch from an API directly in detail screens (Composables) — use `MediaCacheService`
 - Don't change the serializers in `MediaCacheService` without reflecting the new fields on the screens
 - Don't forget to call `mediaCacheRepository.deletar(id)` when removing an item from the library
-- Don't treat the Flutter project at `../assets/flutter-legacy` as active code — it's only historical reference for the previous version
