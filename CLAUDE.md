@@ -229,7 +229,7 @@ this is the combination that reliably fits the ~30 MB chat upload limit:
 ./gradlew assembleNightly
 ```
 
-APK: `app/build/outputs/apk/nightly/app-armeabi-v7a-nightly.apk` (~23-25 MB).
+APK: `app/build/outputs/apk/nightly/app-armeabi-v7a-nightly.apk`.
 
 Why this combination and not another build type/ABI:
 - **`qa`** (`isDebuggable = true`) keeps unstripped native debug symbols, so
@@ -237,12 +237,11 @@ Why this combination and not another build type/ABI:
 - **`debug`** is even larger for the same reason, and unsigned with a
   throwaway per-machine keystore.
 - **`nightly`** (`isDebuggable = false`, same as `release`) gets native libs
-  stripped by AGP, landing around 23-30 MB per ABI split — same build type
-  the CI nightly workflow (`build_push.yml`) produces.
-- **`armeabi-v7a`** is the smallest ABI split and installs fine via ARM
-  translation on arm64 devices too; `arm64-v8a` nightly is ~29 MB (cuts it
-  close to the limit), `universal`/`x86`/`x86_64` are all bigger or irrelevant
-  for a phone test.
+  stripped by AGP — same build type the CI nightly workflow (`build_push.yml`)
+  produces.
+- **`armeabi-v7a`** installs fine via ARM translation on arm64 devices too. The
+  app bundles almost no native code, so the other ABI splits are about the same
+  size.
 
 If the resulting APK still doesn't fit in chat (e.g. after the app grows
 further), report the size and ask before trying another build type or ABI.

@@ -210,9 +210,6 @@ dependencies {
     // Shimmer
     implementation(libs.shimmer)
 
-    // ML Kit Translation
-    implementation(libs.mlkit.translate)
-
     // JSON
     implementation(libs.gson)
 
