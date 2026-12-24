@@ -25,6 +25,7 @@ data class ApiSearchResult(
     val authors: List<String>? = null,
     val pages: Int? = null,
     val isbn: String? = null,
+    val steamAppId: Int? = null,
 ) {
     /** A game added from the bundled catalog keeps its catalog id even after IGDB identifies it. */
     fun isInLibrary(existingIds: Set<String>): Boolean =

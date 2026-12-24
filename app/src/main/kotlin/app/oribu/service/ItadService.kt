@@ -2,8 +2,10 @@
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 data class ItadDeal(
     val store: String,
@@ -42,21 +44,35 @@ class ItadService(
         return gson.fromJson(resp, type) ?: emptyList()
     }
 
-    fun getPrices(steamAppId: Int): List<ItadDeal> {
-        val id = "app/$steamAppId"
-        val url = "$base/game/prices/v2?key=$apiKey&id=${java.net.URLEncoder.encode(id, "UTF-8")}&country=BR"
+    fun getPrices(gameUuid: String): List<ItadDeal> {
+        val body = gson.toJson(listOf(gameUuid)).toRequestBody("application/json".toMediaType())
+        val req =
+            Request
+                .Builder()
+                .url("$base/games/prices/v3?key=$apiKey&country=BR")
+                .post(body)
+                .build()
         return try {
-            val deals = (get(url)["deals"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: return emptyList()
-            deals.mapNotNull { deal ->
-                val store = (deal["shop"] as? Map<*, *>)?.get("name") as? String ?: return@mapNotNull null
-                val price = deal["price"] as? Map<*, *>
-                val cur = (price?.get("amount") as? Double) ?: return@mapNotNull null
-                val orig = (price["regular"] as? Map<*, *>)?.let { (it["amount"] as? Double) } ?: cur
-                val cut = (deal["cut"] as? Double)?.toInt() ?: 0
-                ItadDeal(store = store, price = cur, originalPrice = orig, discount = cut, url = deal["url"] as? String ?: "")
-            }
+            parsePrices(client.newCall(req).execute().use { it.body?.string() ?: "[]" })
         } catch (_: Exception) {
             emptyList()
+        }
+    }
+
+    internal fun parsePrices(json: String): List<ItadDeal> {
+        val type = object : TypeToken<List<Map<String, Any?>>>() {}.type
+        val games: List<Map<String, Any?>> = gson.fromJson(json, type) ?: return emptyList()
+        val deals = (games.firstOrNull()?.get("deals") as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: return emptyList()
+        return deals.mapNotNull { deal ->
+            val store = (deal["shop"] as? Map<*, *>)?.get("name") as? String ?: return@mapNotNull null
+            val price = (deal["price"] as? Map<*, *>)?.get("amount") as? Double ?: return@mapNotNull null
+            ItadDeal(
+                store = store,
+                price = price,
+                originalPrice = (deal["regular"] as? Map<*, *>)?.get("amount") as? Double ?: price,
+                discount = (deal["cut"] as? Double)?.toInt() ?: 0,
+                url = deal["url"] as? String ?: "",
+            )
         }
     }
 
@@ -73,7 +89,7 @@ class ItadService(
         }
     }
 
-    /** Resolve o UUID interno do ITAD a partir do app id da Steam — necessário pro endpoint de histórico. */
+    /** Resolve o UUID interno do ITAD a partir do app id da Steam — necessário pros endpoints de preços e histórico. */
     fun lookupGameUuid(steamAppId: Int): String? {
         val url = "$base/games/lookup/v1?key=$apiKey&appid=$steamAppId"
         return try {

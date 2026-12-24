@@ -19,6 +19,7 @@ class IgdbService(
     private val gson = Gson()
     private val base = "https://api.igdb.com/v4"
     private val coverSize = "cover_big"
+    private val steamSource = 1.0
 
     private val excludedPlatforms = setOf(34, 39, 55, 163, 165, 387, 390, 509, 510, 479)
     private val mainPlatforms =
@@ -188,7 +189,8 @@ class IgdbService(
         val body =
             "where id = $igdbId; fields name, cover.url, first_release_date, genres.name, " +
                 "summary, involved_companies.company.name, involved_companies.developer, " +
-                "involved_companies.publisher, platforms.name, platforms.id, artworks.url; limit 1;"
+                "involved_companies.publisher, platforms.name, platforms.id, artworks.url, " +
+                "external_games.uid, external_games.external_game_source; limit 1;"
         val results = post("games", body)
         if (results.isEmpty()) throw ApiException("IGDB", ApiErrorReason.NOT_FOUND)
         return mapGame(results.first()) ?: ApiSearchResult(externalId = igdbId.toString(), title = "")
@@ -324,6 +326,14 @@ class IgdbService(
             ).map { it.second }
     }
 
+    internal fun steamAppId(game: Map<String, Any?>): Int? =
+        (game["external_games"] as? List<*>)
+            ?.filterIsInstance<Map<String, Any?>>()
+            ?.filter { it["external_game_source"] == steamSource }
+            // Demos and extra editions are listed too, and they come out after the game itself.
+            ?.mapNotNull { (it["uid"] as? String)?.toIntOrNull() }
+            ?.minOrNull()
+
     private fun mapGame(r: Map<String, Any?>): ApiSearchResult? {
         val title = r["name"] as? String ?: return null
         if (invalidTitlePattern.containsMatchIn(title)) return null
@@ -382,6 +392,7 @@ class IgdbService(
             platforms = if (platforms.isNotEmpty()) platforms else null,
             apiSource = "igdb",
             popularity = aggregatedCount + ratingCount,
+            steamAppId = steamAppId(r),
         )
     }
 }

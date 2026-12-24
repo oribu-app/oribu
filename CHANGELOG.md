@@ -137,6 +137,9 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Game prices, price history and Steam achievements never loaded for games on Steam. The Steam id is
+  now found through IGDB, and prices use the current IsThereAnyDeal API. Achievements need a Steam
+  profile with public game details.
 - Game search showed only one of the games that share a name (e.g. Doom from 1993 was missing). All of
   them are now listed, with the release year next to the repeated names.
 - Game details were always looked up by name, which could show the data of another game with the

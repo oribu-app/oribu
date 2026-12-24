@@ -73,6 +73,7 @@ class GameDetailViewModel : ViewModel() {
     var itadDeals by mutableStateOf<List<ItadDeal>>(emptyList())
     var priceHistory by mutableStateOf<List<ItadPricePoint>>(emptyList())
     private var initialized = false
+    private var pricedAppId: Int? = null
 
     fun init(initial: MediaItem) {
         if (initialized) return
@@ -80,28 +81,30 @@ class GameDetailViewModel : ViewModel() {
         mediaItem = initial
         viewModelScope.launch {
             cache = MediaCacheService.load(initial)
+            loadPrices(initial)
             loadingCache = false
         }
         MediaCacheService.doubleCheck(initial) {
             val updated = MediaCacheService.load(initial)
             cache = updated
+            loadPrices(initial)
         }
         viewModelScope.launch(Dispatchers.IO) {
             if (ApiServices.hltbAvailable) {
                 hltbResult = runCatching { ApiServices.hltb.search(initial.title).firstOrNull() }.getOrNull()
             }
         }
-        val steamAppId = initial.steamAppId
-        if (steamAppId != null) {
-            viewModelScope.launch(Dispatchers.IO) {
-                itadDeals = runCatching { ApiServices.itad?.getPrices(steamAppId) ?: emptyList() }.getOrNull() ?: emptyList()
-            }
-            viewModelScope.launch(Dispatchers.IO) {
-                val uuid = runCatching { ApiServices.itad?.lookupGameUuid(steamAppId) }.getOrNull()
-                if (uuid != null) {
-                    priceHistory = runCatching { ApiServices.itad?.getPriceHistory(uuid) ?: emptyList() }.getOrNull() ?: emptyList()
-                }
-            }
+    }
+
+    private fun loadPrices(item: MediaItem) {
+        val itad = ApiServices.itad ?: return
+        val steamAppId = item.steamAppId ?: MediaCacheService.steamAppId(cache) ?: return
+        if (steamAppId == pricedAppId) return
+        pricedAppId = steamAppId
+        viewModelScope.launch(Dispatchers.IO) {
+            val uuid = itad.lookupGameUuid(steamAppId) ?: return@launch
+            itadDeals = itad.getPrices(uuid)
+            priceHistory = itad.getPriceHistory(uuid)
         }
     }
 

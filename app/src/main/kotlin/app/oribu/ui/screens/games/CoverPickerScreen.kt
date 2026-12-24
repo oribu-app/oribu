@@ -54,6 +54,7 @@ import androidx.navigation.NavController
 import app.oribu.R
 import app.oribu.model.MediaItem
 import app.oribu.service.ApiServices
+import app.oribu.service.MediaCacheService
 import app.oribu.service.SteamGridDbCover
 import app.oribu.service.SteamGridDbGame
 import app.oribu.service.SteamGridDbService
@@ -81,7 +82,8 @@ class CoverPickerViewModel : ViewModel() {
         initialized = true
         load {
             // Steam games can skip title matching entirely — look the grids up by app id first.
-            val bySteamId = item.steamAppId?.let { runCatching { ApiServices.steamGridDb.getCoversBySteamAppId(it) }.getOrNull() }
+            val steamAppId = item.steamAppId ?: MediaCacheService.steamAppId(MediaCacheService.load(item))
+            val bySteamId = steamAppId?.let { runCatching { ApiServices.steamGridDb.getCoversBySteamAppId(it) }.getOrNull() }
             games = ApiServices.steamGridDb.searchGames(item.title)
             if (!bySteamId.isNullOrEmpty()) {
                 covers = bySteamId

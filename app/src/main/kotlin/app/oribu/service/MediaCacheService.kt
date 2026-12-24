@@ -21,6 +21,9 @@ object MediaCacheService {
         return DB.cache.load(id)
     }
 
+    /** Steam app id of a game, found through IGDB on its last refresh. */
+    fun steamAppId(cache: Map<String, Any?>?): Int? = (cache?.get("steamAppId") as? Number)?.toInt()
+
     fun doubleCheck(
         item: MediaItem,
         onUpdated: (suspend () -> Unit)? = null,
@@ -388,22 +391,26 @@ object MediaCacheService {
         }
 
         // 4. Steam achievements
-        val steamAppId = item.steamAppId
+        val steamAppId = item.steamAppId ?: igdbResult?.steamAppId?.takeIf { item.console?.isSteam == true }
+        if (steamAppId != null) result["steamAppId"] = steamAppId
         if (ApiServices.steamAvailable && steamAppId != null && shouldSync(TrackingIntegration.STEAM, forceSync)) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val achievements = ApiServices.steam.getAchievements(steamAppId.toString())
-                    result["achievements"] =
-                        achievements.map {
-                            mapOf(
-                                "name" to it.name,
-                                "description" to it.description,
-                                "achieved" to it.achieved,
-                                "icon" to it.iconUrl,
-                            )
-                        }
-                    result["totalAchievements"] = achievements.size
-                    result["achievementsUnlocked"] = achievements.count { it.achieved }
+                    // Also empty on errors, such as a private profile: keep what was synced before.
+                    if (achievements.isNotEmpty()) {
+                        result["achievements"] =
+                            achievements.map {
+                                mapOf(
+                                    "name" to it.name,
+                                    "description" to it.description,
+                                    "achieved" to it.achieved,
+                                    "icon" to it.iconUrl,
+                                )
+                            }
+                        result["totalAchievements"] = achievements.size
+                        result["achievementsUnlocked"] = achievements.count { it.achieved }
+                    }
                 }
             }
         }
