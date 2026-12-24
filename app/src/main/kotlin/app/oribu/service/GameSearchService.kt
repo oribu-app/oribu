@@ -68,8 +68,9 @@ class GameSearchService(
     }
 
     /**
-     * Games IGDB already completed (with a cover) and IGDB's own results come first; the catalog's
-     * remaining ones, which only have a title, date and platforms, fill in after them.
+     * IGDB's results and the games it already completed (with a cover) come first; the catalog's
+     * remaining ones, which only have a title, date and platforms, fill in after them. Games IGDB
+     * identified are matched by id, since different games may share a name.
      */
     internal fun mergeResults(
         datasetResults: List<ApiSearchResult>,
@@ -77,14 +78,14 @@ class GameSearchService(
         queryNorm: String,
         now: Date,
     ): List<ApiSearchResult> {
-        val (withCover, withoutCover) = datasetResults.partition { !it.coverUrl.isNullOrBlank() }
-        val coveredNames = withCover.map { it.title.lowercase() }.toSet()
-        // A name already covered only repeats for a future release (different edition/date).
-        val fromIgdb = igdbResults.filter { it.title.lowercase() !in coveredNames || it.releaseDate?.after(now) == true }
-        val shownNames = coveredNames + fromIgdb.map { it.title.lowercase() }
+        val igdbIds = igdbResults.map { it.externalId }.toSet()
+        val igdbNames = igdbResults.map { it.title.lowercase() }.toSet()
+        val (withCover, withoutCover) =
+            datasetResults
+                .filter { if (it.apiSource == "igdb") it.externalId !in igdbIds else it.title.lowercase() !in igdbNames }
+                .partition { !it.coverUrl.isNullOrBlank() }
         val order = resultOrder(queryNorm, now)
-        return (withCover + fromIgdb).sortedWith(order) +
-            withoutCover.filter { it.title.lowercase() !in shownNames }.sortedWith(order)
+        return (withCover + igdbResults).sortedWith(order) + withoutCover.sortedWith(order)
     }
 
     /** Relevance → future first → most recent. */

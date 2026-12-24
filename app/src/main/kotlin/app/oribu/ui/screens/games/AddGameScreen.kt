@@ -29,6 +29,7 @@ import app.oribu.model.GameConsole
 import app.oribu.model.MediaItem
 import app.oribu.model.MediaStatus
 import app.oribu.model.MediaType
+import app.oribu.model.distinctTitles
 import app.oribu.model.label
 import app.oribu.service.ApiServices
 import app.oribu.service.MediaCacheService
@@ -186,16 +187,17 @@ fun AddGameScreen(
                     )
                 }
             }
+            val titles = remember(results) { results.distinctTitles() }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(results) { result ->
+                itemsIndexed(results) { index, result ->
                     val inLibrary = result.isInLibrary(existingIds)
                     MediaGridCard(
-                        title = result.title,
+                        title = titles[index],
                         coverUrl = result.coverUrl,
                         inLibrary = inLibrary,
                         onAddClick =

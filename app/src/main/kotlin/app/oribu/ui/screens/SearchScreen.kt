@@ -518,17 +518,22 @@ private fun ApiSearchContent(
 
         when {
             vm.apiResults.isNotEmpty() -> {
+                val results = vm.apiResults
+                val titles =
+                    remember(results) {
+                        if (vm.selectedType == MediaType.GAME) results.distinctTitles() else results.map { it.title }
+                    }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(vm.apiResults) { result ->
+                    itemsIndexed(results) { index, result ->
                         val inLibrary = result.isInLibrary(existingIds)
                         Box {
                             MediaGridCard(
-                                title = result.title,
+                                title = titles[index],
                                 coverUrl = result.coverUrl,
                                 accentColor = typeColor,
                                 onAddClick = if (inLibrary) null else ({ onAddClick(result) }),

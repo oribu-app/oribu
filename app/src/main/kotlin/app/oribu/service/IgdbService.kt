@@ -291,36 +291,37 @@ class IgdbService(
         return if (hasMainPlatform) 2 else 1
     }
 
-    private fun filterAndRank(raw: List<Map<String, Any?>>): List<ApiSearchResult> {
+    internal fun filterAndRank(raw: List<Map<String, Any?>>): List<ApiSearchResult> {
         val withScore =
             raw
                 .filter { !invalidTitlePattern.containsMatchIn(it["name"] as? String ?: "") }
                 .map { Pair(scoreGame(it), it) }
 
-        val byTitle = mutableMapOf<String, Pair<Int, Map<String, Any?>>>()
-        for (entry in withScore) {
-            val key = (entry.second["name"] as? String ?: "").lowercase().trim()
-            val existing = byTitle[key]
-            if (existing == null || entry.first > existing.first) byTitle[key] = entry
-        }
-
-        val results = byTitle.values.mapNotNull { mapGame(it.second) }
-        return results.sortedWith(
-            Comparator { a, b ->
-                val scoreA = byTitle[a.title.lowercase().trim()]?.first ?: 0
-                val scoreB = byTitle[b.title.lowercase().trim()]?.first ?: 0
-                if (scoreA != scoreB) return@Comparator scoreB - scoreA
-                val aDate = a.releaseDate
-                val bDate = b.releaseDate
-                val isMain = scoreA >= 2
-                when {
-                    aDate == null && bDate == null -> 0
-                    aDate == null -> if (isMain) -1 else 1
-                    bDate == null -> if (isMain) 1 else -1
-                    else -> bDate.compareTo(aDate)
-                }
-            },
-        )
+        // Different games may share a name; only the ones ranked below their namesakes are dropped.
+        val results =
+            withScore
+                .distinctBy { it.second["id"] }
+                .groupBy { (it.second["name"] as? String ?: "").lowercase().trim() }
+                .values
+                .flatMap { sameName ->
+                    val best = sameName.maxOf { it.first }
+                    sameName.filter { it.first == best }
+                }.mapNotNull { (score, game) -> mapGame(game)?.let { score to it } }
+        return results
+            .sortedWith(
+                Comparator { (scoreA, a), (scoreB, b) ->
+                    if (scoreA != scoreB) return@Comparator scoreB - scoreA
+                    val aDate = a.releaseDate
+                    val bDate = b.releaseDate
+                    val isMain = scoreA >= 2
+                    when {
+                        aDate == null && bDate == null -> 0
+                        aDate == null -> if (isMain) -1 else 1
+                        bDate == null -> if (isMain) 1 else -1
+                        else -> bDate.compareTo(aDate)
+                    }
+                },
+            ).map { it.second }
     }
 
     private fun mapGame(r: Map<String, Any?>): ApiSearchResult? {
