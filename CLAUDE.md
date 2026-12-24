@@ -64,7 +64,7 @@ that changes or removes an existing schema JSON.
 
 ### After any change to entities/DAOs
 
-Increment `version` in `@Database` (`AppDatabase.kt`) and add a new `Migration` in the companion object following the existing pattern (`MIGRATION_N_N+1`), registering it when `Room.databaseBuilder` is created. There's no manual build_runner/codegen — Room uses KSP automatically during the Gradle build.
+Increment `AppDatabase.VERSION` and add a new `Migration` in the companion object following the existing pattern (`MIGRATION_N_N+1`), registering it when `Room.databaseBuilder` is created. Also add the statements that undo it to `SchemaDowngrades.scripts`: they are stored in the database so an older app can open it, and once released they are immutable too. Test upgrade and downgrade on an emulator with data in every changed table. There's no manual build_runner/codegen — Room uses KSP automatically during the Gradle build.
 
 ## Main models
 

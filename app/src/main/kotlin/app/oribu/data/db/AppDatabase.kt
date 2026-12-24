@@ -19,7 +19,7 @@ import app.oribu.data.db.entity.*
         BookQuoteEntity::class,
         GamePlaythroughEntity::class,
     ],
-    version = 16,
+    version = AppDatabase.VERSION,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,6 +40,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gamePlaythroughDao(): GamePlaythroughDao
 
     companion object {
+        const val VERSION = 16
+
         val MIGRATION_15_16 =
             object : Migration(15, 16) {
                 override fun migrate(db: SupportSQLiteDatabase) {

@@ -2,6 +2,7 @@
 
 import android.content.Context
 import androidx.room.Room
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import app.oribu.data.repository.MediaCacheRepository
 import app.oribu.data.repository.MediaRepository
 
@@ -12,6 +13,7 @@ object DB {
         db =
             Room
                 .databaseBuilder(context, AppDatabase::class.java, "media_tracker.db")
+                .openHelperFactory(DowngradableOpenHelperFactory(FrameworkSQLiteOpenHelperFactory()))
                 .addMigrations(
                     AppDatabase.MIGRATION_1_2,
                     AppDatabase.MIGRATION_2_3,
