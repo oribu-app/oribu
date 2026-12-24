@@ -201,9 +201,6 @@ dependencies {
     // Splash screen
     implementation(libs.core.splashscreen)
 
-    // Charts
-    implementation(libs.vico.compose)
-
     // Open source licenses list (Sobre > Licenças)
     implementation(libs.aboutlibraries)
 
