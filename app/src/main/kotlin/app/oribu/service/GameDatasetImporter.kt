@@ -13,8 +13,8 @@ import java.util.zip.GZIPInputStream
 /**
  * Imports the bundled game catalog (Wikidata facts, CC0) into the local game_cache table.
  *
- * Catalog format per entry: [title, release_date, igdb_platform_ids]. The date may be only a year
- * or a year and a month.
+ * Catalog format per entry: [title, release_date, igdb_platform_ids, igdb_id]. The date may be
+ * only a year or a year and a month. The id is 0 when Wikidata doesn't have it.
  */
 object GameDatasetImporter {
     private const val TAG = "GameDatasetImporter"
@@ -22,9 +22,7 @@ object GameDatasetImporter {
 
     suspend fun importIfNeeded(context: Context) =
         withContext(Dispatchers.IO) {
-            // gb_id is only set on rows of the catalog that older versions bundled.
-            val hasOldCatalog = DB.games.countFromOldCatalog() > 0
-            if (!hasOldCatalog && DB.games.count() > 0) return@withContext
+            if (DB.games.hasCurrentCatalog()) return@withContext
 
             val start = System.currentTimeMillis()
             val games = parse(readAsset(context))
@@ -46,6 +44,7 @@ object GameDatasetImporter {
             val platforms = entry.getJSONArray(2)
             GameCacheEntity(
                 name = entry.getString(0),
+                igdbId = entry.getInt(3).takeIf { it > 0 },
                 releaseDate = entry.getString(1).ifEmpty { null },
                 platforms = List(platforms.length()) { platforms.getInt(it) }.joinToString("|").ifEmpty { null },
             )

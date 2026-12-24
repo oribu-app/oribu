@@ -25,13 +25,14 @@ interface GameCacheDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun saveAll(entities: List<GameCacheEntity>)
 
-    @Query("SELECT COUNT(*) FROM game_cache")
-    suspend fun count(): Int
+    /**
+     * Rows of a bundled catalog have no updated_at until IGDB completes them. The first catalog had
+     * gb_id instead, and the second one had no igdb_id.
+     */
+    @Query("SELECT EXISTS(SELECT 1 FROM game_cache WHERE gb_id IS NULL AND updated_at IS NULL AND igdb_id IS NOT NULL)")
+    suspend fun hasCurrentCatalog(): Boolean
 
-    @Query("SELECT COUNT(*) FROM game_cache WHERE gb_id IS NOT NULL")
-    suspend fun countFromOldCatalog(): Int
-
-    @Query("DELETE FROM game_cache WHERE gb_id IS NOT NULL")
+    @Query("DELETE FROM game_cache WHERE gb_id IS NOT NULL OR updated_at IS NULL")
     suspend fun deleteOldCatalog()
 
     @Query(
