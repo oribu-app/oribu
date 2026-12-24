@@ -9,8 +9,8 @@ import app.oribu.ui.theme.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class SavedTheme(
@@ -34,26 +34,23 @@ object ThemePreferences {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var appContext: Context
 
-    private val _saved = MutableStateFlow(SavedTheme())
-    val saved: StateFlow<SavedTheme> = _saved
+    val saved: Flow<SavedTheme>
+        get() =
+            appContext.themeDataStore.data.map { prefs ->
+                SavedTheme(
+                    lightThemeId = prefs[LIGHT_THEME_KEY] ?: "lime",
+                    darkThemeId = prefs[DARK_THEME_KEY] ?: "lime",
+                    themeMode =
+                        prefs[THEME_MODE_KEY]
+                            ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                            ?: ThemeMode.DARK,
+                    useThemeAccentColor = prefs[USE_THEME_ACCENT_COLOR_KEY] ?: false,
+                    pureBlackDark = prefs[PURE_BLACK_DARK_KEY] ?: false,
+                )
+            }
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        scope.launch {
-            appContext.themeDataStore.data.collect { prefs ->
-                _saved.value =
-                    SavedTheme(
-                        lightThemeId = prefs[LIGHT_THEME_KEY] ?: "lime",
-                        darkThemeId = prefs[DARK_THEME_KEY] ?: "lime",
-                        themeMode =
-                            prefs[THEME_MODE_KEY]
-                                ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                                ?: ThemeMode.DARK,
-                        useThemeAccentColor = prefs[USE_THEME_ACCENT_COLOR_KEY] ?: false,
-                        pureBlackDark = prefs[PURE_BLACK_DARK_KEY] ?: false,
-                    )
-            }
-        }
     }
 
     fun persist(theme: SavedTheme) {

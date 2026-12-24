@@ -8,8 +8,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** [styleName] is a `com.materialkolor.PaletteStyle` enum name, or null for Rokku's "Legacy theme". */
@@ -28,20 +28,17 @@ object CoverThemePreferences {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var appContext: Context
 
-    private val _saved = MutableStateFlow(SavedCoverTheme())
-    val saved: StateFlow<SavedCoverTheme> = _saved
+    val saved: Flow<SavedCoverTheme>
+        get() =
+            appContext.coverThemeDataStore.data.map { prefs ->
+                SavedCoverTheme(
+                    enabled = prefs[ENABLED_KEY] ?: false,
+                    styleName = prefs[STYLE_KEY],
+                )
+            }
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        scope.launch {
-            appContext.coverThemeDataStore.data.collect { prefs ->
-                _saved.value =
-                    SavedCoverTheme(
-                        enabled = prefs[ENABLED_KEY] ?: false,
-                        styleName = prefs[STYLE_KEY],
-                    )
-            }
-        }
     }
 
     fun persist(value: SavedCoverTheme) {

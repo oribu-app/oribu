@@ -8,8 +8,8 @@ import app.oribu.ui.locale.DateFormatMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class SavedLocale(
@@ -29,22 +29,19 @@ object LocalePreferences {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var appContext: Context
 
-    private val _saved = MutableStateFlow(SavedLocale())
-    val saved: StateFlow<SavedLocale> = _saved
+    val saved: Flow<SavedLocale>
+        get() =
+            appContext.localeDataStore.data.map { prefs ->
+                SavedLocale(
+                    dateFormatMode =
+                        prefs[DATE_FORMAT_KEY]
+                            ?.let { runCatching { DateFormatMode.valueOf(it) }.getOrNull() }
+                            ?: DateFormatMode.SYSTEM,
+                )
+            }
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        scope.launch {
-            appContext.localeDataStore.data.collect { prefs ->
-                _saved.value =
-                    SavedLocale(
-                        dateFormatMode =
-                            prefs[DATE_FORMAT_KEY]
-                                ?.let { runCatching { DateFormatMode.valueOf(it) }.getOrNull() }
-                                ?: DateFormatMode.SYSTEM,
-                    )
-            }
-        }
     }
 
     fun persist(locale: SavedLocale) {
