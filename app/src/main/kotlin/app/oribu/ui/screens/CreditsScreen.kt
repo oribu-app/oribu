@@ -71,6 +71,7 @@ private val providers =
             "https://www.themoviedb.org/",
         ),
         DataProvider("IGDB", ServiceLogo.IGDB, listOf(MediaType.GAME), R.string.credits_igdb, "https://www.igdb.com/"),
+        DataProvider("Wikidata", ServiceLogo.WIKIDATA, listOf(MediaType.GAME), R.string.credits_wikidata, "https://www.wikidata.org/"),
         DataProvider("HowLongToBeat", ServiceLogo.HLTB, listOf(MediaType.GAME), R.string.credits_hltb, "https://howlongtobeat.com/"),
         DataProvider("IsThereAnyDeal", ServiceLogo.ITAD, listOf(MediaType.GAME), R.string.credits_itad, "https://isthereanydeal.com/"),
         DataProvider(

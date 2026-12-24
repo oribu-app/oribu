@@ -105,6 +105,9 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   the IGDB cover). Requires a SteamGridDB key in Settings > Integrations.
 
 ### Changes
+- The built-in game list now comes from Wikidata (CC0) and grew from about 53,000 to 160,000 games.
+  It replaces the old one on the first start after updating; your library isn't touched. Games IGDB
+  knows come first in the search, and the built-in list fills in after them, without covers.
 - Game details: the achievements section and its unlocked/total progress bar now also show up
   for achievements synced from Steam/RetroAchievements, not only for manually entered counts.
 - Removed "Barra de ferramentas expandida" from Settings > Aparência — it was a persisted

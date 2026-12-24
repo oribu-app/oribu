@@ -11,8 +11,7 @@ import java.util.Locale
 
 /**
  * Mirrors Flutter's GameCacheService.
- * Single source of truth for game metadata — GB dataset for deck,
- * IGDB for cover/summary/platforms/genres.
+ * Single source of truth for game metadata, filled in from IGDB.
  */
 class GameCacheService(
     private val dao: GameCacheDao,
@@ -47,9 +46,10 @@ class GameCacheService(
             val platformsJson = igdbResult.platforms?.let { gson.toJson(it) }
             val genresJson = genreNames?.let { gson.toJson(it) }
             val releaseDateStr =
-                existing?.releaseDate ?: igdbResult.releaseDate?.let {
-                    dateFmt.format(it)
-                }
+                // The bundled catalog may only know the year, so IGDB's full date wins over that.
+                existing?.releaseDate?.takeIf { it.length == FULL_DATE_LENGTH }
+                    ?: igdbResult.releaseDate?.let { dateFmt.format(it) }
+                    ?: existing?.releaseDate
 
             val updated =
                 GameCacheEntity(
@@ -104,7 +104,7 @@ class GameCacheService(
         if (existing != null) {
             val clean = existing.replace("...", "").trim()
             val isMarketing = summary.lowercase().startsWith(clean.lowercase())
-            if (!isMarketing) return existing // legitimate GB deck — preserve
+            if (!isMarketing) return existing
         }
         return generateDeck(summary, genres = genres, title = title)
     }
@@ -221,5 +221,9 @@ class GameCacheService(
         if (s.length <= max) return s
         val cut = s.lastIndexOf(' ', max)
         return if (cut > max / 2) "${s.substring(0, cut)}..." else "${s.substring(0, max)}..."
+    }
+
+    private companion object {
+        const val FULL_DATE_LENGTH = 10
     }
 }

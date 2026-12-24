@@ -42,7 +42,6 @@ class OribuApp : Application() {
         CoverThemeController.init(this)
         appScope.launch {
             ApiServices.init(this@OribuApp)
-            // Import GiantBomb dataset on first run (no-op if already done)
             GameDatasetImporter.importIfNeeded(this@OribuApp)
         }
         CacheUpdateWorker.schedule(this)

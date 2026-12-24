@@ -63,52 +63,55 @@ class GameSearchService(
             val datasetResults = datasetJob.await()
             val igdbResults = igdbJob.await()
 
-            // Dataset entries with cover take priority — same logic as Flutter
-            val withCover = datasetResults.filter { !it.coverUrl.isNullOrBlank() }
-            val withoutCover = datasetResults.filter { it.coverUrl.isNullOrBlank() }
-            val coveredNames = withCover.map { it.title.lowercase() }.toSet()
-
-            val merged =
-                buildList {
-                    addAll(withCover)
-                    // Add IGDB results not already covered by dataset (except future releases)
-                    igdbResults.forEach { r ->
-                        val name = r.title.lowercase()
-                        if (!coveredNames.contains(name)) {
-                            add(r)
-                        } else {
-                            // Keep IGDB entry only if it's a future release (different edition/date)
-                            val future = r.releaseDate != null && r.releaseDate.after(now)
-                            if (future) add(r)
-                        }
-                    }
-                }
-
-            // Sort: relevance → future first → most recent
-            merged.sortedWith(
-                Comparator { a, b ->
-                    val relA = relevance(a.title, queryNorm)
-                    val relB = relevance(b.title, queryNorm)
-                    if (relA != relB) return@Comparator relB - relA
-
-                    val aDate = a.releaseDate
-                    val bDate = b.releaseDate
-                    val aFuture = aDate != null && aDate.after(now)
-                    val bFuture = bDate != null && bDate.after(now)
-
-                    when {
-                        aFuture && bFuture -> aDate!!.compareTo(bDate!!)
-                        aFuture -> -1
-                        bFuture -> 1
-                        aDate == null && bDate == null -> 0
-                        aDate == null -> 1
-                        bDate == null -> -1
-                        else -> bDate.compareTo(aDate)
-                    }
-                },
-            )
+            mergeResults(datasetResults, igdbResults, queryNorm, now)
         }
     }
+
+    /**
+     * Games IGDB already completed (with a cover) and IGDB's own results come first; the catalog's
+     * remaining ones, which only have a title, date and platforms, fill in after them.
+     */
+    internal fun mergeResults(
+        datasetResults: List<ApiSearchResult>,
+        igdbResults: List<ApiSearchResult>,
+        queryNorm: String,
+        now: Date,
+    ): List<ApiSearchResult> {
+        val (withCover, withoutCover) = datasetResults.partition { !it.coverUrl.isNullOrBlank() }
+        val coveredNames = withCover.map { it.title.lowercase() }.toSet()
+        // A name already covered only repeats for a future release (different edition/date).
+        val fromIgdb = igdbResults.filter { it.title.lowercase() !in coveredNames || it.releaseDate?.after(now) == true }
+        val shownNames = coveredNames + fromIgdb.map { it.title.lowercase() }
+        val order = resultOrder(queryNorm, now)
+        return (withCover + fromIgdb).sortedWith(order) +
+            withoutCover.filter { it.title.lowercase() !in shownNames }.sortedWith(order)
+    }
+
+    /** Relevance → future first → most recent. */
+    private fun resultOrder(
+        queryNorm: String,
+        now: Date,
+    ): Comparator<ApiSearchResult> =
+        Comparator { a, b ->
+            val relA = relevance(a.title, queryNorm)
+            val relB = relevance(b.title, queryNorm)
+            if (relA != relB) return@Comparator relB - relA
+
+            val aDate = a.releaseDate
+            val bDate = b.releaseDate
+            val aFuture = aDate != null && aDate.after(now)
+            val bFuture = bDate != null && bDate.after(now)
+
+            when {
+                aFuture && bFuture -> aDate!!.compareTo(bDate!!)
+                aFuture -> -1
+                bFuture -> 1
+                aDate == null && bDate == null -> 0
+                aDate == null -> 1
+                bDate == null -> -1
+                else -> bDate.compareTo(aDate)
+            }
+        }
 
     private fun relevance(
         title: String,
@@ -135,13 +138,13 @@ class GameSearchService(
                 ?.takeIf { it.isNotEmpty() }
 
         return ApiSearchResult(
-            externalId = entity.igdbId?.toString() ?: entity.gbId?.toString() ?: entity.name,
+            externalId = entity.igdbId?.toString() ?: "wikidata:${entity.name}",
             title = entity.name,
             coverUrl = entity.coverUrl,
             synopsis = entity.deck ?: entity.summary,
             releaseDate = releaseDate,
             platforms = platforms,
-            apiSource = "giant_bomb",
+            apiSource = if (entity.igdbId != null) "igdb" else "wikidata",
         )
     }
 

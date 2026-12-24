@@ -45,7 +45,8 @@ The project started as a Flutter app and was later fully rewritten in native Kot
 * Automatic metadata lookup and cover art from:
   * [TMDB](https://www.themoviedb.org/) for movies and series
   * [IGDB](https://www.igdb.com/), [HowLongToBeat](https://howlongtobeat.com/) and
-    [IsThereAnyDeal](https://isthereanydeal.com/) for games
+    [IsThereAnyDeal](https://isthereanydeal.com/) for games, plus a built-in game list from
+    [Wikidata](https://www.wikidata.org/) (CC0)
   * [SteamGridDB](https://www.steamgriddb.com/) for alternative game covers (optional key)
   * [AniList](https://anilist.co/), [MangaDex](https://mangadex.org/) and
     [MangaBaka](https://mangabaka.org/) for manga/webtoons

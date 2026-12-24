@@ -295,7 +295,7 @@ object MediaCacheService {
             result["apiSource"] = igdbResult.apiSource
         }
 
-        // 2. Enrich with GameCacheService (deck from GB + full IGDB metadata by name)
+        // 2. Enrich with GameCacheService (full IGDB metadata by name)
         // This is the equivalent of Flutter's enriquecerComIgdb(titulo)
         val gameCacheSvc = ApiServices.gameCache
         if (gameCacheSvc != null) {
