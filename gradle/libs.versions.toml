@@ -15,7 +15,7 @@ splashscreen    = "1.2.0"
 vico            = "3.4.0"
 aboutlibraries  = "15.3.0"
 junit           = "4.13.2"
-kotlinter       = "5.7.1"
+kotlinter       = "6.0.0"
 androidx-palette = "1.1.0"
 materialkolor   = "5.0.1"
 
