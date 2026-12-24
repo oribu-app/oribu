@@ -26,6 +26,7 @@ data class ApiSearchResult(
     val pages: Int? = null,
     val isbn: String? = null,
     val steamAppId: Int? = null,
+    val gameExtras: GameExtras? = null,
 ) {
     /** A game added from the bundled catalog keeps its catalog id even after IGDB identifies it. */
     fun isInLibrary(existingIds: Set<String>): Boolean =
@@ -35,6 +36,20 @@ data class ApiSearchResult(
         fun bundledGameId(title: String) = "wikidata:$title"
     }
 }
+
+/** What only the game details screen shows. */
+data class GameExtras(
+    val storyline: String?,
+    val themes: List<String>,
+    val gameModes: List<String>,
+    val screenshots: List<String>,
+    val videos: List<GameVideo>,
+)
+
+data class GameVideo(
+    val youtubeId: String,
+    val name: String?,
+)
 
 /** Titles for a results grid: the year is added only to tell apart results that share a title. */
 fun List<ApiSearchResult>.distinctTitles(): List<String> {

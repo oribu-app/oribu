@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,12 +27,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -259,7 +265,7 @@ fun GameDetailScreen(
     var showStatusMenu by remember { mutableStateOf(false) }
     var showCompletedMenu by remember { mutableStateOf(false) }
     var showConsoleMenu by remember { mutableStateOf(false) }
-    var synopsisExpanded by remember { mutableStateOf(false) }
+    var openScreenshot by remember { mutableStateOf<Int?>(null) }
     var showAddPlaythrough by remember { mutableStateOf(false) }
     var showAllAchievements by remember { mutableStateOf(false) }
     var editingPlaythrough by remember { mutableStateOf<GamePlaythrough?>(null) }
@@ -274,6 +280,11 @@ fun GameDetailScreen(
             ?: cache?.get("coverUrl") as? String
             ?: mediaItem.coverUrl
     val synopsis = cache?.get("synopsis") as? String
+    val storyline = cache?.get("storyline") as? String
+    val themes = cache?.get("themes") as? String
+    val gameModes = cache?.get("gameModes") as? String
+    val screenshots = (cache?.get("screenshots") as? List<*>)?.filterIsInstance<String>().orEmpty()
+    val videos = (cache?.get("videos") as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
     val genre = cache?.get("genre") as? String ?: mediaItem.genre
     val developer = cache?.get("developer") as? String ?: mediaItem.developer
     val publisher = cache?.get("publisher") as? String
@@ -607,40 +618,82 @@ fun GameDetailScreen(
                     // ── Sinopse ───────────────────────────────────────────────────
                     if (synopsis != null) {
                         item {
+                            Column(contentPad) { ExpandableSection(stringResource(R.string.label_synopsis), synopsis, platformColor) }
+                        }
+                    }
+                    if (storyline != null) {
+                        item {
                             Column(contentPad) {
-                                GameSectionTitle(stringResource(R.string.label_synopsis))
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    synopsis,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                                    maxLines = if (synopsisExpanded) Int.MAX_VALUE else 4,
-                                    overflow = TextOverflow.Ellipsis,
-                                    lineHeight = 22.sp,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    stringResource(if (synopsisExpanded) R.string.action_see_less else R.string.action_see_more),
-                                    color = platformColor,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clickable { synopsisExpanded = !synopsisExpanded },
-                                )
-                                Spacer(Modifier.height(24.dp))
+                                ExpandableSection(stringResource(R.string.game_detail_storyline), storyline, platformColor)
                             }
                         }
                     }
 
                     // ── Informações ───────────────────────────────────────────────
-                    if (genre != null || developer != null || publisher != null) {
+                    if (listOfNotNull(genre, themes, gameModes, developer, publisher).isNotEmpty()) {
                         item {
                             Column(contentPad) {
                                 GameSectionTitle(stringResource(R.string.label_information))
                                 Spacer(Modifier.height(10.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (genre != null) GameInfoTile(stringResource(R.string.label_genre), genre)
+                                    if (themes != null) GameInfoTile(stringResource(R.string.game_detail_themes), themes)
+                                    if (gameModes != null) GameInfoTile(stringResource(R.string.game_detail_modes), gameModes)
                                     if (developer != null) GameInfoTile(stringResource(R.string.label_developer), developer)
                                     if (publisher != null) GameInfoTile(stringResource(R.string.label_publisher), publisher)
+                                }
+                                Spacer(Modifier.height(24.dp))
+                            }
+                        }
+                    }
+
+                    // ── Imagens e vídeos ──────────────────────────────────────────
+                    if (screenshots.isNotEmpty()) {
+                        item {
+                            Column(contentPad) {
+                                GameSectionTitle(stringResource(R.string.game_detail_screenshots))
+                                Spacer(Modifier.height(12.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    itemsIndexed(screenshots) { index, url ->
+                                        AsyncImage(
+                                            model = url,
+                                            contentDescription =
+                                                stringResource(R.string.game_detail_screenshot_position, index + 1, screenshots.size),
+                                            contentScale = ContentScale.Crop,
+                                            modifier =
+                                                Modifier
+                                                    .width(220.dp)
+                                                    .aspectRatio(16f / 9f)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                    .clickable { openScreenshot = index },
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(24.dp))
+                            }
+                        }
+                    }
+                    if (videos.isNotEmpty()) {
+                        item {
+                            val uriHandler = LocalUriHandler.current
+                            Column(contentPad) {
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    GameSectionTitle(stringResource(R.string.game_detail_videos))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("YouTube", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(videos) { video ->
+                                        AssistChip(
+                                            onClick = {
+                                                runCatching { uriHandler.openUri("https://www.youtube.com/watch?v=${video["youtubeId"]}") }
+                                            },
+                                            label = { Text(video["name"] as? String ?: "YouTube") },
+                                            leadingIcon = { Icon(Icons.Default.PlayArrow, null) },
+                                        )
+                                    }
                                 }
                                 Spacer(Modifier.height(24.dp))
                             }
@@ -960,6 +1013,8 @@ fun GameDetailScreen(
         }
     }
 
+    openScreenshot?.let { index -> ScreenshotViewer(screenshots, index) { openScreenshot = null } }
+
     // ── Console selection sheet ────────────────────────────────────────────────
     if (showConsoleMenu) {
         // PC and Steam are the same platform for library purposes (no support for Epic
@@ -1082,6 +1137,63 @@ private fun GameSectionTitle(text: String) {
         fontWeight = FontWeight.Bold,
         letterSpacing = 0.3.sp,
     )
+}
+
+@Composable
+private fun ExpandableSection(
+    title: String,
+    text: String,
+    color: Color,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    GameSectionTitle(title)
+    Spacer(Modifier.height(10.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+        maxLines = if (expanded) Int.MAX_VALUE else 4,
+        overflow = TextOverflow.Ellipsis,
+        lineHeight = 22.sp,
+    )
+    Spacer(Modifier.height(4.dp))
+    Text(
+        stringResource(if (expanded) R.string.action_see_less else R.string.action_see_more),
+        color = color,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clickable { expanded = !expanded },
+    )
+    Spacer(Modifier.height(24.dp))
+}
+
+@Composable
+private fun ScreenshotViewer(
+    urls: List<String>,
+    initialIndex: Int,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+        val pager = rememberPagerState(initialIndex) { urls.size }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                AsyncImage(
+                    model = urls[page].replace("t_screenshot_big", "t_1080p"),
+                    contentDescription = stringResource(R.string.game_detail_screenshot_position, page + 1, urls.size),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            IconButton(onDismiss, Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                Icon(Icons.Default.Close, stringResource(R.string.action_close), tint = Color.White)
+            }
+            Text(
+                "${pager.currentPage + 1}/${urls.size}",
+                color = Color.White,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
+            )
+        }
+    }
 }
 
 @Composable

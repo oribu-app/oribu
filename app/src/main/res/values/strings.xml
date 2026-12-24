@@ -170,6 +170,12 @@
     <string name="game_detail_change_platform">Change platform</string>
     <string name="game_detail_remove_game">Remove game</string>
     <string name="game_detail_available_on">Available on</string>
+    <string name="game_detail_storyline">Storyline</string>
+    <string name="game_detail_themes">Themes</string>
+    <string name="game_detail_modes">Game modes</string>
+    <string name="game_detail_screenshots">Screenshots</string>
+    <string name="game_detail_screenshot_position">Screenshot %1$d of %2$d</string>
+    <string name="game_detail_videos">Videos</string>
     <string name="game_detail_dlcs_expansions">DLCs &amp; Expansions</string>
     <string name="game_detail_completed_story_date">Completed (Story)</string>
     <string name="game_detail_completed_extras_date">Completed (Extras)</string>

@@ -63,6 +63,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
 - Books: star rating (0-5), a review section, and a Citações (quotes) section.
 - Games: Preços section (current ITAD deals) with a real price-history chart (ITAD `games/history/v2`).
 - Games: DLCs/Expansões and Recomendações sections, sourced from IGDB.
+- Games: the details screen shows the storyline, themes, game modes, screenshots (tap one to see it
+  full screen) and videos from IGDB. Videos open on YouTube; nothing is loaded from it before that.
 - Games: Jogatinas section — manual playthrough log (title, dates, hours, notes). Steam/PSN can't be
   auto-synced here since neither API exposes per-session data, only aggregate totals.
 - Films: "Adicionar à lista" from the "..." menu (existing list or new).

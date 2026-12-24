@@ -296,6 +296,13 @@ object MediaCacheService {
             result["platforms"] = igdbResult.platforms
             result["releaseDate"] = igdbResult.releaseDate?.time
             result["apiSource"] = igdbResult.apiSource
+            igdbResult.gameExtras?.let { extras ->
+                result["storyline"] = extras.storyline
+                result["themes"] = extras.themes.joinToString(", ").ifEmpty { null }
+                result["gameModes"] = extras.gameModes.joinToString(", ").ifEmpty { null }
+                result["screenshots"] = extras.screenshots
+                result["videos"] = extras.videos.map { mapOf("youtubeId" to it.youtubeId, "name" to it.name) }
+            }
         }
 
         // 2. Enrich with GameCacheService (full IGDB metadata by name)
@@ -365,7 +372,9 @@ object MediaCacheService {
             }?.let { result["coverUrl"] = it }
         }
 
-        (result["genre"] as? String)?.let { result["genre"] = translateGameGenres(it) }
+        for (key in listOf("genre", "themes", "gameModes")) {
+            (result[key] as? String)?.let { result[key] = translateGameTerms(it) }
+        }
 
         // A sinopse da IGDB costuma trazer frases de anúncio ("launching in spring 2026")
         // que nunca são atualizadas pela própria API após o lançamento. Se já sabemos que a
@@ -756,12 +765,12 @@ object MediaCacheService {
         return cleaned.joinToString(" ").trim().ifEmpty { text }
     }
 
-    private fun translateGameGenres(genres: String): String {
+    private fun translateGameTerms(terms: String): String {
         if (java.util.Locale
                 .getDefault()
                 .language != "pt"
         ) {
-            return genres
+            return terms
         }
         val map =
             mapOf(
@@ -789,8 +798,31 @@ object MediaCacheService {
                 "Hack and slash/Beat 'em up" to "Hack and Slash",
                 "Pinball" to "Pinball",
                 "Role-playing (RPG)" to "RPG",
+                "Action" to "Ação",
+                "Fantasy" to "Fantasia",
+                "Science fiction" to "Ficção científica",
+                "Horror" to "Terror",
+                "Thriller" to "Suspense",
+                "Survival" to "Sobrevivência",
+                "Historical" to "Histórico",
+                "Stealth" to "Furtividade",
+                "Comedy" to "Comédia",
+                "Business" to "Negócios",
+                "Non-fiction" to "Não ficção",
+                "Educational" to "Educativo",
+                "Kids" to "Infantil",
+                "Open world" to "Mundo aberto",
+                "Warfare" to "Guerra",
+                "Party" to "Festa",
+                "Erotic" to "Erótico",
+                "Mystery" to "Mistério",
+                "Single player" to "Um jogador",
+                "Multiplayer" to "Multijogador",
+                "Co-operative" to "Cooperativo",
+                "Split screen" to "Tela dividida",
+                "Massively Multiplayer Online (MMO)" to "MMO",
             )
-        return genres.split(", ").joinToString(", ") { map[it.trim()] ?: it.trim() }
+        return terms.split(", ").joinToString(", ") { map[it.trim()] ?: it.trim() }
     }
 
     // ── Daily update of all items ─────────────────────────────────────────────

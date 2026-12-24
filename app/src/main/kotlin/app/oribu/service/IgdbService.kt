@@ -2,6 +2,8 @@
 
 import android.content.Context
 import app.oribu.model.ApiSearchResult
+import app.oribu.model.GameExtras
+import app.oribu.model.GameVideo
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
@@ -190,10 +192,12 @@ class IgdbService(
             "where id = $igdbId; fields name, cover.url, first_release_date, genres.name, " +
                 "summary, involved_companies.company.name, involved_companies.developer, " +
                 "involved_companies.publisher, platforms.name, platforms.id, artworks.url, " +
-                "external_games.uid, external_games.external_game_source; limit 1;"
+                "external_games.uid, external_games.external_game_source, storyline, themes.name, " +
+                "game_modes.name, screenshots.url, videos.name, videos.video_id; limit 1;"
         val results = post("games", body)
         if (results.isEmpty()) throw ApiException("IGDB", ApiErrorReason.NOT_FOUND)
-        return mapGame(results.first()) ?: ApiSearchResult(externalId = igdbId.toString(), title = "")
+        val game = results.first()
+        return mapGame(game)?.copy(gameExtras = gameExtras(game)) ?: ApiSearchResult(externalId = igdbId.toString(), title = "")
     }
 
     /** DLCs, expansões e jogos similares (recomendações), numa única chamada via campos aninhados. */
@@ -333,6 +337,27 @@ class IgdbService(
             // Demos and extra editions are listed too, and they come out after the game itself.
             ?.mapNotNull { (it["uid"] as? String)?.toIntOrNull() }
             ?.minOrNull()
+
+    internal fun gameExtras(game: Map<String, Any?>): GameExtras {
+        fun entries(key: String) = (game[key] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+
+        fun names(key: String) = entries(key).mapNotNull { it["name"] as? String }
+
+        return GameExtras(
+            storyline = (game["storyline"] as? String)?.takeIf { it.isNotBlank() && it != game["summary"] },
+            // "4X (explore, expand, exploit, and exterminate)" would break the comma-separated list.
+            themes = names("themes").map { it.substringBefore(" (") },
+            gameModes = names("game_modes"),
+            screenshots =
+                entries("screenshots").mapNotNull { it["url"] as? String }.map { url ->
+                    (if (url.startsWith("//")) "https:$url" else url).replace("t_thumb", "t_screenshot_big")
+                },
+            videos =
+                entries("videos").mapNotNull { video ->
+                    (video["video_id"] as? String)?.let { GameVideo(it, video["name"] as? String) }
+                },
+        )
+    }
 
     private fun mapGame(r: Map<String, Any?>): ApiSearchResult? {
         val title = r["name"] as? String ?: return null
