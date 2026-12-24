@@ -525,7 +525,7 @@ private fun ApiSearchContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(vm.apiResults) { result ->
-                        val inLibrary = result.externalId in existingIds
+                        val inLibrary = result.isInLibrary(existingIds)
                         Box {
                             MediaGridCard(
                                 title = result.title,

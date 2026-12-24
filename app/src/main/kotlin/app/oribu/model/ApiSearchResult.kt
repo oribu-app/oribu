@@ -22,4 +22,12 @@ data class ApiSearchResult(
     val authors: List<String>? = null,
     val pages: Int? = null,
     val isbn: String? = null,
-)
+) {
+    /** A game added from the bundled catalog keeps its catalog id even after IGDB identifies it. */
+    fun isInLibrary(existingIds: Set<String>): Boolean =
+        externalId in existingIds || (apiSource == "igdb" && bundledGameId(title) in existingIds)
+
+    companion object {
+        fun bundledGameId(title: String) = "wikidata:$title"
+    }
+}

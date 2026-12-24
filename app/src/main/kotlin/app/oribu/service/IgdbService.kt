@@ -369,7 +369,7 @@ class IgdbService(
         val aggregatedCount = (r["aggregated_rating_count"] as? Double)?.toInt() ?: 0
 
         return ApiSearchResult(
-            externalId = r["id"]?.toString() ?: "",
+            externalId = (r["id"] as? Double)?.toInt()?.toString() ?: "",
             title = title,
             coverUrl = cover,
             artworkUrl = artworkUrl,

@@ -138,7 +138,7 @@ class GameSearchService(
                 ?.takeIf { it.isNotEmpty() }
 
         return ApiSearchResult(
-            externalId = entity.igdbId?.toString() ?: "wikidata:${entity.name}",
+            externalId = entity.igdbId?.toString() ?: ApiSearchResult.bundledGameId(entity.name),
             title = entity.name,
             coverUrl = entity.coverUrl,
             synopsis = entity.deck ?: entity.summary,

@@ -76,6 +76,10 @@ data class MediaItem(
      */
     val isAnimation: Boolean = false,
 ) : Parcelable {
+    // A game marked as Steam still carries the id of the catalog it was added from.
+    val steamAppId: Int? get() =
+        externalId?.toIntOrNull()?.takeIf { console?.isSteam == true && apiSource !in setOf("igdb", "giant_bomb") }
+
     val playedTimeLabel: String? get() {
         val min = playedMinutes ?: return null
         val h = min / 60

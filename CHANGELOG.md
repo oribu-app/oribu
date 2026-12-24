@@ -137,6 +137,9 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Game details were always looked up by name, which could show the data of another game with the
+  same or a similar name. Games from IGDB are now looked up by their id, including the ones already
+  in the library.
 - The app theme, the cover theme style and the date format went back to their defaults every time the
   app was reopened. They are now restored on startup.
 - Settings > Aparência: the Sistema/Claro/Escuro segmented selector didn't reliably switch to

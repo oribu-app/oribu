@@ -81,8 +81,7 @@ class CoverPickerViewModel : ViewModel() {
         initialized = true
         load {
             // Steam games can skip title matching entirely — look the grids up by app id first.
-            val steamAppId = item.externalId?.toIntOrNull()?.takeIf { item.console?.isSteam == true }
-            val bySteamId = steamAppId?.let { runCatching { ApiServices.steamGridDb.getCoversBySteamAppId(it) }.getOrNull() }
+            val bySteamId = item.steamAppId?.let { runCatching { ApiServices.steamGridDb.getCoversBySteamAppId(it) }.getOrNull() }
             games = ApiServices.steamGridDb.searchGames(item.title)
             if (!bySteamId.isNullOrEmpty()) {
                 covers = bySteamId

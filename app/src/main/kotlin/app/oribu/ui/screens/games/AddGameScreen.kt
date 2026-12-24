@@ -193,7 +193,7 @@ fun AddGameScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(results) { result ->
-                    val inLibrary = result.externalId in existingIds
+                    val inLibrary = result.isInLibrary(existingIds)
                     MediaGridCard(
                         title = result.title,
                         coverUrl = result.coverUrl,

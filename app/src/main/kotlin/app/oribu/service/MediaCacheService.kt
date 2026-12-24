@@ -297,11 +297,12 @@ object MediaCacheService {
 
         // 2. Enrich with GameCacheService (full IGDB metadata by name)
         // This is the equivalent of Flutter's enriquecerComIgdb(titulo)
+        // Only without a result by id: a name may belong to several games.
         val gameCacheSvc = ApiServices.gameCache
-        if (gameCacheSvc != null) {
+        if (igdbResult == null && gameCacheSvc != null) {
             val gc =
                 withContext(Dispatchers.IO) {
-                    gameCacheSvc.enrichWithIgdb(igdbResult?.title ?: item.title)
+                    gameCacheSvc.enrichWithIgdb(item.title)
                 }
             if (gc != null) {
                 // deck is stored for internal use; summary (IGDB) is shown as synopsis
@@ -342,9 +343,9 @@ object MediaCacheService {
         }
 
         // 3. Publisher isn't persisted in game_cache — if still missing, resolve it directly by name
-        if (result["publisher"] == null && ApiServices.igdbAvailable) {
+        if (igdbResult == null && ApiServices.igdbAvailable) {
             withContext(Dispatchers.IO) {
-                runCatching { ApiServices.igdb.searchByName(igdbResult?.title ?: item.title) }.getOrNull()
+                runCatching { ApiServices.igdb.searchByName(item.title) }.getOrNull()
             }?.let { byName ->
                 result["publisher"] = byName.publisher
                 if (result["genre"] == null) result["genre"] = byName.genre
@@ -387,10 +388,11 @@ object MediaCacheService {
         }
 
         // 4. Steam achievements
-        if (ApiServices.steamAvailable && item.externalId != null && shouldSync(TrackingIntegration.STEAM, forceSync)) {
+        val steamAppId = item.steamAppId
+        if (ApiServices.steamAvailable && steamAppId != null && shouldSync(TrackingIntegration.STEAM, forceSync)) {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val achievements = ApiServices.steam.getAchievements(item.externalId!!)
+                    val achievements = ApiServices.steam.getAchievements(steamAppId.toString())
                     result["achievements"] =
                         achievements.map {
                             mapOf(

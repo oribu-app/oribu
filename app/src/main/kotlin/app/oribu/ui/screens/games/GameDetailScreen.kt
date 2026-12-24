@@ -91,17 +91,15 @@ class GameDetailViewModel : ViewModel() {
                 hltbResult = runCatching { ApiServices.hltb.search(initial.title).firstOrNull() }.getOrNull()
             }
         }
-        if (initial.console?.isSteam == true && initial.externalId != null) {
-            val steamAppId = initial.externalId.toIntOrNull()
-            if (steamAppId != null) {
-                viewModelScope.launch(Dispatchers.IO) {
-                    itadDeals = runCatching { ApiServices.itad?.getPrices(steamAppId) ?: emptyList() }.getOrNull() ?: emptyList()
-                }
-                viewModelScope.launch(Dispatchers.IO) {
-                    val uuid = runCatching { ApiServices.itad?.lookupGameUuid(steamAppId) }.getOrNull()
-                    if (uuid != null) {
-                        priceHistory = runCatching { ApiServices.itad?.getPriceHistory(uuid) ?: emptyList() }.getOrNull() ?: emptyList()
-                    }
+        val steamAppId = initial.steamAppId
+        if (steamAppId != null) {
+            viewModelScope.launch(Dispatchers.IO) {
+                itadDeals = runCatching { ApiServices.itad?.getPrices(steamAppId) ?: emptyList() }.getOrNull() ?: emptyList()
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                val uuid = runCatching { ApiServices.itad?.lookupGameUuid(steamAppId) }.getOrNull()
+                if (uuid != null) {
+                    priceHistory = runCatching { ApiServices.itad?.getPriceHistory(uuid) ?: emptyList() }.getOrNull() ?: emptyList()
                 }
             }
         }

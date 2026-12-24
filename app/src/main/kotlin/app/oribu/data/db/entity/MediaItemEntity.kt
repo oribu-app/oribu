@@ -76,7 +76,7 @@ data class MediaItemEntity(
             releaseDate = releaseDateMs?.let { Date(it) },
             readingStartDate = readingStartDateMs?.let { Date(it) },
             rereadingDate = rereadingDateMs?.let { Date(it) },
-            externalId = externalId,
+            externalId = externalId?.let { if (decimalId.matches(it)) it.removeSuffix(".0") else it },
             apiSource = apiSource,
             historyCompletionDate = historyCompletionDateMs?.let { Date(it) },
             extrasCompletionDate = extrasCompletionDateMs?.let { Date(it) },
@@ -87,6 +87,9 @@ data class MediaItemEntity(
         )
 
     companion object {
+        // Older versions saved IGDB ids as "1234.0"; their rows and backups still have them.
+        private val decimalId = Regex("""\d+\.0""")
+
         fun fromDomain(item: MediaItem) =
             MediaItemEntity(
                 id = item.id ?: 0,
