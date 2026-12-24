@@ -10,5 +10,10 @@
       "matchManagers": ["github-actions"],
       "pinDigests": true,
     },
+    {
+      // Maven ordering ranks "3.4.0-next.2" above the final 3.4.0.
+      "matchPackageNames": ["com.patrykandpatrick.vico:**"],
+      "allowedVersions": "!/-next/",
+    },
   ],
 }
