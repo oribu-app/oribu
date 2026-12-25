@@ -71,6 +71,8 @@ class MediaRepository(
         change: (MediaItem) -> MediaItem?,
     ): MediaItem? = itemDao.modify(id) { stored -> change(stored.toDomain())?.let { MediaItemEntity.fromDomain(it) } }?.toDomain()
 
+    suspend fun getAllActivity() = itemDao.getAllActivity()
+
     /** Returns what was deleted, for [undoDelete]. */
     suspend fun delete(id: Int): DeletedItem? = itemDao.delete(id)
 

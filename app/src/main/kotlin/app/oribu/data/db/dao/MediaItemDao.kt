@@ -57,6 +57,9 @@ interface MediaItemDao {
         return after
     }
 
+    @Query("SELECT * FROM historico_atividade")
+    suspend fun getAllActivity(): List<ActivityEntity>
+
     @Insert
     suspend fun insertActivity(entity: ActivityEntity)
 
