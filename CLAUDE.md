@@ -6,7 +6,7 @@ Native Android app (Kotlin + Jetpack Compose) for personal tracking of games, ma
 
 ## Stack
 
-Kotlin, Jetpack Compose, Room (KSP codegen), Gradle Kotlin DSL with plugins via `libs.versions.toml`, Compose Navigation, Gson, WorkManager. HTTP: OkHttp (`libs.okhttp`, `libs.okhttp.logging`), one `OkHttpClient()` per `*Service.kt`; no Retrofit or Ktor.
+Kotlin, Jetpack Compose, Room (KSP codegen), Gradle Kotlin DSL with plugins via `libs.versions.toml`, Compose Navigation, Gson, WorkManager. HTTP: OkHttp (`libs.okhttp`, `libs.okhttp.logging`), every `*Service.kt` uses `ApiHttp.client`, which paces the requests per server (add the limit of a new API there) and turns error answers into `ApiException` (`ApiHttp.text`); no Retrofit or Ktor.
 
 ## Code layout
 
@@ -28,6 +28,13 @@ skips that integration and `MediaCacheService` keeps what it synced last. "Sync 
 forced on. **All merges go through `SyncMerge`**: the local library is the source of truth —
 progress and status only move forward, user ratings and dates are never replaced. New
 integrations (imports included) must use it too.
+
+### Imports (`service/importer/`)
+
+`ImportService` previews a file (MyAnimeList, IMDb, Goodreads, StoryGraph) or the Steam library and
+then applies the plan. Entries are matched by id only (MAL, IMDb, ISBN, Steam app id), never by
+title; what can't be matched for certain goes to `ImportPlan.pending`. Merges follow `SyncMerge`,
+and `CacheUpdateWorker.runNow` fetches the details afterwards. No screen uses it yet.
 
 ### Local backups (`data/backup/`)
 
@@ -94,11 +101,17 @@ Call `MediaCacheService` to populate the cache immediately after saving the item
 
 ### Daily routine (WorkManager)
 `CacheUpdateWorker` runs periodically and triggers the refresh of every item via `MediaCacheService`:
-1. Iterates over every item with `idExterno`
+1. Picks the items with `idExterno` that are due, oldest check first (finished ones weekly, the others daily)
 2. Fetches the matching API by type
 3. Compares against the current cache (hash/JSON comparison)
 4. Only persists if something changed
-5. Checks for status changes in series (Ended/Cancelled → moves to History)
+5. Checks for status changes in series (see "Series-specific logic")
+
+**Background code changes an item with `MediaRepository.modify`, never `update`:** the copy read before
+the network call may miss what the user edited meanwhile. `update` is for the user's own edits and
+records them as activity: `lastActivityDate`, used by the home screen, and a row in
+`historico_atividade`, which no screen reads yet. Background code sets `lastActivityDate` itself when
+the change came from the user (AniList progress).
 
 **When changing any detail screen:** verify that the JSON generated in `MediaCacheService` reflects the newly displayed fields.
 
@@ -111,7 +124,7 @@ If `anilist_username` is set in `secrets.json`, every cache update for a manga/w
 |---|---|---|
 | Movies | TMDB (`TmdbService`) | — |
 | Series | TMDB (`TmdbService`) | — |
-| Games | IGDB (`IgdbService`, requires a Twitch token); HLTB (`HltbService`) and ITAD (`ItadService`) for supplementary data; SteamGridDB (`SteamGridDbService`) for a cover when none is found; Steam / RetroAchievements (`RetroAchievementsService`, retro consoles only) for achievements | Local dataset (`GameDatasetImporter`); for its games missing from IGDB, the Steam store (`SteamStoreService`, no key) or the dataset's own facts, never a lookup by name |
+| Games | IGDB (`IgdbService`, requires a Twitch token); ITAD (`ItadService`) for prices; SteamGridDB (`SteamGridDbService`) for a cover when none is found; Steam / RetroAchievements (`RetroAchievementsService`, retro consoles only) for achievements | Local dataset (`GameDatasetImporter`); for its games missing from IGDB, the Steam store (`SteamStoreService`, no key), Wikipedia for the synopsis (`WikipediaService`, always shown with its credit and link) or the dataset's own facts, never a lookup by name |
 | Anime | AniList (`AniListService.searchAnime`/`getAnimeDetailsById`) | Kitsu (`KitsuService`) via `AnimeSearchService` |
 | Manga/Webtoons | AniList (`AniListService`, GraphQL) | MangaDex (`MangaDexService`) — only triggered when AniList returns no results (see `MangaSearchService.kt`); also provides the latest chapter count for ongoing series via the `/aggregate` endpoint. Then MangaBaka (`MangaBakaService`) when MangaDex also finds nothing |
 | Books | Google Books (`GoogleBooksService`) | Open Library (`OpenLibraryService`), then Hardcover (`HardcoverService`, only when a token is configured) |
@@ -202,7 +215,7 @@ fallback outside a git repo).
 Portrait cover + title below. No status, rating or any other info on the card. Status and details live on the detail screen.
 
 ### Persistence on detail screens
-Always persist via `MediaRepository`/`MediaCacheRepository` (never just local in-memory state). When removing an item, also delete the matching cache (`MediaCacheRepository.deletar(id)`).
+Always persist via `MediaRepository`/`MediaCacheRepository` (never just local in-memory state). `MediaRepository.delete` also removes everything attached to the item: a new table with a `media_item_id` must be added to `MediaItemDao.deleteAttached`.
 
 ### Duplicate detection in search
 Search must identify items whose `idExterno` already exists in the library (`existingIds`) and flag duplicates in the results UI.
@@ -211,13 +224,13 @@ Search must identify items whose `idExterno` already exists in the library (`exi
 
 Series get automatic status transitions based on TMDB:
 
-- **TMDB status `Ended`/`Cancelled`** → moves to `MediaStatus.HISTORY`
-- **TMDB status `Returning Series`** with no confirmed next season → moves to `WAITING_RELEASE`
+- **TMDB status `Ended`/`Canceled`** → `HISTORY`, but never while there is something left to watch:
+  `WATCHING` moves only when every episode is marked, the waiting statuses unless marked episodes show
+  some are left, `REWATCHING` never
+- **TMDB status `Returning Series`** on a series in `HISTORY` → `WAITING_RELEASE`
 
-Checks happen at:
-1. `SeriesScreen` initialization — validates series in `WAITING_RELEASE`
-2. When marking the last watched episode on the detail screen
-3. `CacheUpdateWorker`'s daily routine — checks every series
+The check runs on every cache refresh (`MediaCacheService.checkSeriesStatus`): opening the detail
+screen and `CacheUpdateWorker`'s daily routine.
 
 ## Quick test APK (for chat delivery — overrides the `test-apk` skill defaults)
 
@@ -272,4 +285,3 @@ report the task done with a red gate.
 - Don't commit `secrets.json` (`app/src/main/assets/secrets.json`)
 - Don't fetch from an API directly in detail screens (Composables) — use `MediaCacheService`
 - Don't change the serializers in `MediaCacheService` without reflecting the new fields on the screens
-- Don't forget to call `mediaCacheRepository.deletar(id)` when removing an item from the library

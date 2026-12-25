@@ -11,7 +11,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
 ## [Unreleased]
 
 ### Additions
-- About > Credits and licenses: every data provider Oribu uses (TMDB, IGDB, HowLongToBeat,
+- A notification when a game, movie, manga or book you were waiting for is released.
+- About > Credits and licenses: every data provider Oribu uses (TMDB, IGDB,
   IsThereAnyDeal, SteamGridDB, Steam, RetroAchievements, AniList, Kitsu, MangaDex, MangaBaka,
   Google Books, Open Library, Hardcover) with its logo, the hobbies it covers and its attribution —
   including the notice TMDB's API terms require — plus the open source licenses.
@@ -107,13 +108,16 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   the IGDB cover). Requires a SteamGridDB key in Settings > Integrations.
 
 ### Changes
+- The daily refresh starts with the items checked longest ago and looks at finished ones once a week,
+  and requests to each service are spaced out to respect its limits.
+- Settings > Data > "Update all caches" shows its progress and how many items couldn't be updated.
 - The built-in game list now comes from Wikidata (CC0) and grew from about 53,000 to 160,000 games.
   It replaces the old one on the first start after updating; your library isn't touched. Games IGDB
   knows come first in the search, and the built-in list fills in after them, without covers.
   Most of its games carry their IGDB id, so adding one, even offline, always leads to that game's
   details and Steam prices.
-- Games IGDB doesn't have now show what the Steam store or Wikidata knows: synopsis, cover,
-  screenshots, genre, developer and publisher.
+- Games IGDB doesn't have now show what the Steam store, Wikipedia or Wikidata knows: synopsis,
+  cover, screenshots, genre, developer and publisher.
 - Game details: the achievements section and its unlocked/total progress bar now also show up
   for achievements synced from Steam/RetroAchievements, not only for manually entered counts.
 - Removed "Barra de ferramentas expandida" from Settings > Aparência — it was a persisted
@@ -143,6 +147,21 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- A series that ended or was cancelled stays in Watching until every episode is marked.
+- Games showed a release date one day early in the Americas.
+- A postponed game, movie, manga or book kept its old release date.
+- Games: completion times stopped loading because HowLongToBeat no longer answers apps. They now come
+  from IGDB.
+- Books and manga: details could be replaced by blanks when Google Books, Open Library or MangaDex
+  failed to answer.
+- Removing an item, or clearing all data, also removes its reviews, quotes, playthroughs and list
+  entries.
+- "Sync now" counts only the items it managed to update.
+- Ratings, statuses and progress changed while the library was being refreshed could be undone by it.
+- A game's details could be replaced by those of another one when IGDB failed to answer.
+- The home screen shows what you're playing, watching or reading, by last activity, instead of the
+  last item added.
+- API keys typed in the app are left out of Android's cloud backup.
 - Games: a game IGDB doesn't have no longer shows the synopsis and cover of another one with a
   similar name.
 - Game prices, price history and Steam achievements never loaded for games on Steam. The Steam id is

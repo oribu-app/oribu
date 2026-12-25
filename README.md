@@ -44,8 +44,7 @@ The project started as a Flutter app and was later fully rewritten in native Kot
   series, read chapters for manga, streaming platform for movies/series, ratings and reviews.
 * Automatic metadata lookup and cover art from:
   * [TMDB](https://www.themoviedb.org/) for movies and series
-  * [IGDB](https://www.igdb.com/), [HowLongToBeat](https://howlongtobeat.com/) and
-    [IsThereAnyDeal](https://isthereanydeal.com/) for games, plus a built-in game list from
+  * [IGDB](https://www.igdb.com/) and [IsThereAnyDeal](https://isthereanydeal.com/) for games, plus a built-in game list from
     [Wikidata](https://www.wikidata.org/) (CC0)
   * [SteamGridDB](https://www.steamgriddb.com/) for alternative game covers (optional key)
   * [AniList](https://anilist.co/), [MangaDex](https://mangadex.org/) and
@@ -144,7 +143,7 @@ respective services.
 
 The developer(s) of this application are not affiliated with any of the content/metadata
 providers it integrates with (TMDB, IGDB, AniList, MangaDex, MangaBaka, Google Books, Open Library,
-Hardcover, Steam, SteamGridDB, RetroAchievements, HowLongToBeat, IsThereAnyDeal), and this
+Hardcover, Steam, SteamGridDB, RetroAchievements, IsThereAnyDeal), and this
 application hosts zero content of its own.
 
 ### License
