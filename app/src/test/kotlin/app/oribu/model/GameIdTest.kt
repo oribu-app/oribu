@@ -42,4 +42,11 @@ class GameIdTest {
         assertTrue(result.isInLibrary(setOf("wikidata:Doom")))
         assertFalse(result.isInLibrary(setOf("wikidata:Doom II")))
     }
+
+    @Test
+    fun `the title of a catalog game is read back from its id`() {
+        assertEquals("wikidata: the game", ApiSearchResult.bundledGameTitle(ApiSearchResult.bundledGameId("wikidata: the game")))
+        assertNull(ApiSearchResult.bundledGameTitle("1942"))
+        assertNull(ApiSearchResult.bundledGameTitle(null))
+    }
 }

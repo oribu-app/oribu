@@ -89,11 +89,12 @@ class GameDetailViewModel : ViewModel() {
             cache = MediaCacheService.load(initial)
             loadPrices(initial)
             loadingCache = false
-        }
-        MediaCacheService.doubleCheck(initial) {
-            val updated = MediaCacheService.load(initial)
-            cache = updated
-            loadPrices(initial)
+            // Only now: a refresh that needs no network could finish before the load above.
+            MediaCacheService.doubleCheck(initial) {
+                val updated = MediaCacheService.load(initial)
+                cache = updated
+                loadPrices(initial)
+            }
         }
         viewModelScope.launch(Dispatchers.IO) {
             if (ApiServices.hltbAvailable) {

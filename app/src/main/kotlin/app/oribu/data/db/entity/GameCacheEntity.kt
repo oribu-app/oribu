@@ -18,4 +18,7 @@ data class GameCacheEntity(
     @ColumnInfo(name = "plataformas") val platforms: String? = null,
     @ColumnInfo(name = "updated_at") val updatedAt: Long? = null,
     @ColumnInfo(name = "capa_ok", defaultValue = "0") val coverOk: Boolean = false,
+    @ColumnInfo(name = "steam_app_id") val steamAppId: Int? = null,
+    @ColumnInfo(name = "developer") val developer: String? = null,
+    @ColumnInfo(name = "publisher") val publisher: String? = null,
 )

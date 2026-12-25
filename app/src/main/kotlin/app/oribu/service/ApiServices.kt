@@ -24,6 +24,7 @@ object ApiServices {
     private var _steam: SteamService? = null
     private var _psn: PsnService? = null
     private var _hltb: HltbService? = null
+    val steamStore by lazy { SteamStoreService() }
     private var _itad: ItadService? = null
     private var _steamGridDb: SteamGridDbService? = null
     private var _retroAchievements: RetroAchievementsService? = null

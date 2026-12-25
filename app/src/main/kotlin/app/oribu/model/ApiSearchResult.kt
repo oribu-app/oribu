@@ -33,7 +33,11 @@ data class ApiSearchResult(
         externalId in existingIds || (apiSource == "igdb" && bundledGameId(title) in existingIds)
 
     companion object {
-        fun bundledGameId(title: String) = "wikidata:$title"
+        private const val BUNDLED_PREFIX = "wikidata:"
+
+        fun bundledGameId(title: String) = "$BUNDLED_PREFIX$title"
+
+        fun bundledGameTitle(id: String?): String? = id?.takeIf { it.startsWith(BUNDLED_PREFIX) }?.removePrefix(BUNDLED_PREFIX)
     }
 }
 

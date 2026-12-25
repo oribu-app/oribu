@@ -172,19 +172,14 @@ class IgdbService(
         // aggregated_rating_count/parent_game sozinhos excluem jogos ainda não lançados
         // (que naturalmente não têm avaliação) — hypes/follows cobre esses casos, já que
         // a IGDB rastreia antecipação de lançamentos futuros por esses dois campos.
-        for (where in listOf(
-            "name ~ \"$q\" & (aggregated_rating_count > 0 | parent_game != null | hypes > 0 | follows > 0)",
-            "name ~ *\"$q\"* & (aggregated_rating_count > 0 | parent_game != null | hypes > 0 | follows > 0)",
-        )) {
-            val body =
-                "fields name, cover.url, first_release_date, genres.name, summary, " +
-                    "involved_companies.company.name, involved_companies.developer, " +
-                    "involved_companies.publisher, platforms.name, platforms.id; where $where; " +
-                    "sort first_release_date desc; limit 1;"
-            val results = post("games", body)
-            if (results.isNotEmpty()) return mapGame(results.first())
-        }
-        return null
+        // Only the whole name: part of it brings the data of another game.
+        val body =
+            "fields name, cover.url, first_release_date, genres.name, summary, " +
+                "involved_companies.company.name, involved_companies.developer, " +
+                "involved_companies.publisher, platforms.name, platforms.id; " +
+                "where name ~ \"$q\" & (aggregated_rating_count > 0 | parent_game != null | hypes > 0 | follows > 0); " +
+                "sort first_release_date desc; limit 1;"
+        return post("games", body).firstOrNull()?.let(::mapGame)
     }
 
     fun getGameDetails(igdbId: Int): ApiSearchResult {

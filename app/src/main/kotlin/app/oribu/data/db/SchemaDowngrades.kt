@@ -18,7 +18,15 @@ object SchemaDowngrades {
      * Statements that turn each version back into the previous one. Every version after [BASELINE]
      * needs an entry, and a released entry is as immutable as its migration.
      */
-    val scripts: Map<Int, List<String>> = emptyMap()
+    val scripts: Map<Int, List<String>> =
+        mapOf(
+            17 to
+                listOf(
+                    "ALTER TABLE game_cache DROP COLUMN steam_app_id",
+                    "ALTER TABLE game_cache DROP COLUMN developer",
+                    "ALTER TABLE game_cache DROP COLUMN publisher",
+                ),
+        )
 }
 
 class DowngradableOpenHelperFactory(

@@ -31,8 +31,7 @@ class GameCacheService(
         val igdbService = igdb ?: return dao.getByName(name)
         return try {
             val igdbResult = igdbService.searchByName(name) ?: return dao.getByName(name)
-            // The lookup also matches part of a name, which may be another game.
-            val igdbId = igdbResult.externalId.toIntOrNull()?.takeIf { igdbResult.title.equals(name, ignoreCase = true) }
+            val igdbId = igdbResult.externalId.toIntOrNull()
 
             val existing = dao.getByName(name)
             val genreNames = igdbResult.genre?.split(", ")

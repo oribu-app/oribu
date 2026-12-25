@@ -40,8 +40,17 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gamePlaythroughDao(): GamePlaythroughDao
 
     companion object {
-        const val VERSION = 16
+        const val VERSION = 17
 
+        val MIGRATION_16_17 =
+            object : Migration(16, 17) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    // What the bundled catalog knows about the games IGDB doesn't have.
+                    db.execSQL("ALTER TABLE game_cache ADD COLUMN steam_app_id INTEGER")
+                    db.execSQL("ALTER TABLE game_cache ADD COLUMN developer TEXT")
+                    db.execSQL("ALTER TABLE game_cache ADD COLUMN publisher TEXT")
+                }
+            }
         val MIGRATION_15_16 =
             object : Migration(15, 16) {
                 override fun migrate(db: SupportSQLiteDatabase) {

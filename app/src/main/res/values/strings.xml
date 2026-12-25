@@ -625,7 +625,7 @@
     <string name="credits_hltb">Game completion times from HowLongToBeat.</string>
     <string name="credits_itad">Game prices and deal history from IsThereAnyDeal.</string>
     <string name="credits_steamgriddb">Artwork provided by SteamGridDB.</string>
-    <string name="credits_steam">Game library and achievements from Steam.</string>
+    <string name="credits_steam">Game library, achievements and details of games missing from IGDB.</string>
     <string name="credits_retroachievements">Retro game achievements from RetroAchievements.</string>
     <string name="credits_anilist">Anime and manga data provided by AniList.</string>
     <string name="credits_kitsu">Anime data provided by Kitsu.</string>

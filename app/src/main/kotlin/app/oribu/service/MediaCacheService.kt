@@ -3,11 +3,13 @@
 import android.util.Log
 import app.oribu.R
 import app.oribu.data.db.DB
+import app.oribu.model.ApiSearchResult
 import app.oribu.model.MediaItem
 import app.oribu.model.MediaStatus
 import app.oribu.model.MediaType
 import app.oribu.service.sync.TrackingIntegration
 import app.oribu.service.sync.TrackingPreferences
+import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,7 +75,7 @@ object MediaCacheService {
         }
 
         // Status checks below persist `item.copy(...)`, so they must see the flag already set.
-        val tracked = syncAnimationFlag(item, newData)
+        val tracked = fillGameCover(syncAnimationFlag(item, newData), newData)
 
         when (tracked.type) {
             MediaType.SERIES -> checkSeriesStatus(tracked, newData)
@@ -110,6 +112,18 @@ object MediaCacheService {
         val isAnimation = data["isAnimation"] as? Boolean ?: return item
         if (isAnimation == item.isAnimation) return item
         return item.copy(isAnimation = isAnimation).also { DB.repo.update(it) }
+    }
+
+    /** The library grid only reads the item, and the bundled catalog has no covers. */
+    private suspend fun fillGameCover(
+        item: MediaItem,
+        data: Map<String, Any?>,
+    ): MediaItem {
+        if (item.type != MediaType.GAME || !item.coverUrl.isNullOrBlank()) return item
+        val coverUrl = data["coverUrl"] as? String ?: return item
+        // Read again: the fetch takes a while and the user may have changed the item meanwhile.
+        val current = item.id?.let { DB.repo.getById(it) } ?: return item
+        return current.copy(coverUrl = coverUrl).also { DB.repo.update(it) }
     }
 
     // ── Hiatus tracking (manga/webtoons) ────────────────────────────────────────
@@ -275,7 +289,8 @@ object MediaCacheService {
         val result = mutableMapOf<String, Any?>()
 
         // 1. Get IGDB details by ID (works for apiSource="igdb" and legacy items)
-        val externalIdInt = item.externalId?.toIntOrNull()
+        val catalog = ApiSearchResult.bundledGameTitle(item.externalId)?.let { DB.games.getByName(it) }
+        val externalIdInt = item.externalId?.toIntOrNull() ?: catalog?.igdbId
         val igdbResult =
             if (ApiServices.igdbAvailable && externalIdInt != null && item.apiSource != "giant_bomb") {
                 withContext(Dispatchers.IO) {
@@ -305,11 +320,32 @@ object MediaCacheService {
             }
         }
 
+        // The catalog already looked for this game on IGDB: a lookup by name would find another one.
+        val missingFromIgdb = catalog != null && externalIdInt == null
+        if (missingFromIgdb) {
+            val store =
+                catalog.steamAppId?.let { appId ->
+                    withContext(Dispatchers.IO) {
+                        runCatching { ApiServices.steamStore.getGame(appId) }
+                    }.getOrElse { return null }
+                }
+            result["title"] = item.title
+            result["synopsis"] = store?.synopsis
+            result["coverUrl"] = store?.coverUrl ?: item.coverUrl
+            result["artworkUrl"] = store?.screenshots?.firstOrNull()
+            result["screenshots"] = store?.screenshots
+            result["genre"] = store?.genre ?: catalog.genres?.let { Gson().fromJson(it, Array<String>::class.java).joinToString(", ") }
+            result["developer"] = store?.developer ?: catalog.developer
+            result["publisher"] = store?.publisher ?: catalog.publisher
+            result["platforms"] = GameSearchService.platformNames(catalog.platforms)
+            result["releaseDate"] = item.releaseDate?.time
+        }
+
         // 2. Enrich with GameCacheService (full IGDB metadata by name)
         // This is the equivalent of Flutter's enriquecerComIgdb(titulo)
         // Only without a result by id: a name may belong to several games.
         val gameCacheSvc = ApiServices.gameCache
-        if (igdbResult == null && gameCacheSvc != null) {
+        if (igdbResult == null && !missingFromIgdb && gameCacheSvc != null) {
             val gc =
                 withContext(Dispatchers.IO) {
                     gameCacheSvc.enrichWithIgdb(item.title)
@@ -353,7 +389,7 @@ object MediaCacheService {
         }
 
         // 3. Publisher isn't persisted in game_cache — if still missing, resolve it directly by name
-        if (igdbResult == null && ApiServices.igdbAvailable) {
+        if (igdbResult == null && !missingFromIgdb && ApiServices.igdbAvailable) {
             withContext(Dispatchers.IO) {
                 runCatching { ApiServices.igdb.searchByName(item.title) }.getOrNull()
             }?.let { byName ->
@@ -400,7 +436,7 @@ object MediaCacheService {
         }
 
         // 4. Steam achievements
-        val steamAppId = item.steamAppId ?: igdbResult?.steamAppId?.takeIf { item.console?.isSteam == true }
+        val steamAppId = item.steamAppId ?: (igdbResult?.steamAppId ?: catalog?.steamAppId)?.takeIf { item.console?.isSteam == true }
         if (steamAppId != null) result["steamAppId"] = steamAppId
         if (ApiServices.steamAvailable && steamAppId != null && shouldSync(TrackingIntegration.STEAM, forceSync)) {
             withContext(Dispatchers.IO) {

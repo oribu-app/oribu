@@ -16,34 +16,6 @@ class GameSearchService(
 ) {
     val available get() = igdb != null || gameCache != null
 
-    // Maps IGDB platform IDs to friendly names (same as IgdbService.platformDisplayNames)
-    private val igdbIdToName =
-        mapOf(
-            6 to "PC",
-            7 to "PS1",
-            8 to "PS2",
-            9 to "PS3",
-            48 to "PS4",
-            167 to "PS5",
-            38 to "PSP",
-            46 to "PS Vita",
-            18 to "NES",
-            19 to "SNES",
-            4 to "N64",
-            21 to "GCN",
-            5 to "Wii",
-            41 to "Wii U",
-            24 to "GBA",
-            20 to "DS",
-            37 to "3DS",
-            130 to "Switch",
-            137 to "Switch 2",
-            11 to "Xbox",
-            12 to "Xbox 360",
-            49 to "Xbox One",
-            169 to "Series X/S",
-        )
-
     suspend fun search(query: String): List<ApiSearchResult> {
         if (query.isBlank()) return emptyList()
 
@@ -131,20 +103,13 @@ class GameSearchService(
         val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val releaseDate = entity.releaseDate?.let { runCatching { dateFmt.parse(it) }.getOrNull() }
 
-        // Parse pipe-separated platform IDs stored in game_cache
-        val platforms =
-            entity.platforms
-                ?.split("|")
-                ?.mapNotNull { it.trim().toIntOrNull()?.let { id -> igdbIdToName[id] } }
-                ?.takeIf { it.isNotEmpty() }
-
         return ApiSearchResult(
             externalId = entity.igdbId?.toString() ?: ApiSearchResult.bundledGameId(entity.name),
             title = entity.name,
             coverUrl = entity.coverUrl,
             synopsis = entity.deck ?: entity.summary,
             releaseDate = releaseDate,
-            platforms = platforms,
+            platforms = platformNames(entity.platforms),
             apiSource = if (entity.igdbId != null) "igdb" else "wikidata",
         )
     }
@@ -167,5 +132,42 @@ class GameSearchService(
                 )
             gameCache?.save(updated)
         }
+    }
+
+    companion object {
+        // Maps IGDB platform IDs to friendly names (same as IgdbService.platformDisplayNames)
+        private val igdbIdToName =
+            mapOf(
+                6 to "PC",
+                7 to "PS1",
+                8 to "PS2",
+                9 to "PS3",
+                48 to "PS4",
+                167 to "PS5",
+                38 to "PSP",
+                46 to "PS Vita",
+                18 to "NES",
+                19 to "SNES",
+                4 to "N64",
+                21 to "GCN",
+                5 to "Wii",
+                41 to "Wii U",
+                24 to "GBA",
+                20 to "DS",
+                37 to "3DS",
+                130 to "Switch",
+                137 to "Switch 2",
+                11 to "Xbox",
+                12 to "Xbox 360",
+                49 to "Xbox One",
+                169 to "Series X/S",
+            )
+
+        /** Names of the pipe-separated IGDB platform ids the bundled catalog stores. */
+        fun platformNames(ids: String?): List<String>? =
+            ids
+                ?.split("|")
+                ?.mapNotNull { it.trim().toIntOrNull()?.let { id -> igdbIdToName[id] } }
+                ?.takeIf { it.isNotEmpty() }
     }
 }

@@ -1,0 +1,581 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 17,
+    "identityHash": "9f6fc271edccbc7c4d5b4eee307dbdd8",
+    "entities": [
+      {
+        "tableName": "media_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tipo` TEXT NOT NULL, `titulo` TEXT NOT NULL, `status` TEXT NOT NULL, `nota` REAL, `titulo_resenha` TEXT, `comentario` TEXT, `capa_url` TEXT, `data_conclusao_ms` INTEGER, `data_adicao_ms` INTEGER NOT NULL, `favorito` INTEGER NOT NULL, `console` TEXT, `horas_jogadas_minutos` INTEGER, `conquistas_desbloqueadas` INTEGER, `conquistas_total` INTEGER, `trofeus_ouro` INTEGER, `trofeus_prata` INTEGER, `trofeus_bronze` INTEGER, `trofeu_platina` INTEGER, `desenvolvedor` TEXT, `progresso_atual` INTEGER, `progresso_total` INTEGER, `streaming_plataforma` TEXT, `data_lancamento_ms` INTEGER, `data_inicio_leitura_ms` INTEGER, `data_releitura_ms` INTEGER, `genero` TEXT, `id_externo` TEXT, `fonte_api` TEXT, `data_conclusao_historia_ms` INTEGER, `data_conclusao_extras_ms` INTEGER, `data_conclusao_platina_ms` INTEGER, `anotacoes_pessoais` TEXT, `resenha_livro` TEXT, `animacao` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rating",
+            "columnName": "nota",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "reviewTitle",
+            "columnName": "titulo_resenha",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "comentario",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coverUrl",
+            "columnName": "capa_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "completionDateMs",
+            "columnName": "data_conclusao_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "addedDateMs",
+            "columnName": "data_adicao_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "favorite",
+            "columnName": "favorito",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "console",
+            "columnName": "console",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "playedMinutes",
+            "columnName": "horas_jogadas_minutos",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "achievementsUnlocked",
+            "columnName": "conquistas_desbloqueadas",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "totalAchievements",
+            "columnName": "conquistas_total",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "goldTrophies",
+            "columnName": "trofeus_ouro",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "silverTrophies",
+            "columnName": "trofeus_prata",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bronzeTrophies",
+            "columnName": "trofeus_bronze",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "platinumTrophy",
+            "columnName": "trofeu_platina",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "developer",
+            "columnName": "desenvolvedor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currentProgress",
+            "columnName": "progresso_atual",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "totalProgress",
+            "columnName": "progresso_total",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "streamingPlatform",
+            "columnName": "streaming_plataforma",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "releaseDateMs",
+            "columnName": "data_lancamento_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "readingStartDateMs",
+            "columnName": "data_inicio_leitura_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rereadingDateMs",
+            "columnName": "data_releitura_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "genre",
+            "columnName": "genero",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "externalId",
+            "columnName": "id_externo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "apiSource",
+            "columnName": "fonte_api",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "historyCompletionDateMs",
+            "columnName": "data_conclusao_historia_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "extrasCompletionDateMs",
+            "columnName": "data_conclusao_extras_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "platinumCompletionDateMs",
+            "columnName": "data_conclusao_platina_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "personalNotes",
+            "columnName": "anotacoes_pessoais",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bookReviewText",
+            "columnName": "resenha_livro",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isAnimation",
+            "columnName": "animacao",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "media_details_cache",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`media_item_id` INTEGER NOT NULL, `dados_json` TEXT NOT NULL, `ultima_verificacao_ms` INTEGER NOT NULL, PRIMARY KEY(`media_item_id`))",
+        "fields": [
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataJson",
+            "columnName": "dados_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastCheckedMs",
+            "columnName": "ultima_verificacao_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "media_item_id"
+          ]
+        }
+      },
+      {
+        "tableName": "filme_listas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `criada_em_ms` INTEGER NOT NULL, `descricao` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMs",
+            "columnName": "criada_em_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "descricao",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "filme_lista_itens",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`lista_id` INTEGER NOT NULL, `media_item_id` INTEGER NOT NULL, PRIMARY KEY(`lista_id`, `media_item_id`))",
+        "fields": [
+          {
+            "fieldPath": "listId",
+            "columnName": "lista_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "lista_id",
+            "media_item_id"
+          ]
+        }
+      },
+      {
+        "tableName": "serie_episodios_assistidos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`media_item_id` INTEGER NOT NULL, `temporada` INTEGER NOT NULL, `episodio` INTEGER NOT NULL, `assistido_em_ms` INTEGER NOT NULL, `nome_episodio` TEXT, `nome_serie` TEXT, `capa_url` TEXT, PRIMARY KEY(`media_item_id`, `temporada`, `episodio`))",
+        "fields": [
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "season",
+            "columnName": "temporada",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episode",
+            "columnName": "episodio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "watchedAtMs",
+            "columnName": "assistido_em_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episodeName",
+            "columnName": "nome_episodio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seriesName",
+            "columnName": "nome_serie",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coverUrl",
+            "columnName": "capa_url",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "media_item_id",
+            "temporada",
+            "episodio"
+          ]
+        }
+      },
+      {
+        "tableName": "game_cache",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `gb_id` INTEGER, `igdb_id` INTEGER, `release_date` TEXT, `deck` TEXT, `capa_url` TEXT, `summary` TEXT, `storyline` TEXT, `generos` TEXT, `plataformas` TEXT, `updated_at` INTEGER, `capa_ok` INTEGER NOT NULL DEFAULT 0, `steam_app_id` INTEGER, `developer` TEXT, `publisher` TEXT, PRIMARY KEY(`name`))",
+        "fields": [
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gbId",
+            "columnName": "gb_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "igdbId",
+            "columnName": "igdb_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "releaseDate",
+            "columnName": "release_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deck",
+            "columnName": "deck",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coverUrl",
+            "columnName": "capa_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "storyline",
+            "columnName": "storyline",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "genres",
+            "columnName": "generos",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "platforms",
+            "columnName": "plataformas",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "coverOk",
+            "columnName": "capa_ok",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "steamAppId",
+            "columnName": "steam_app_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "developer",
+            "columnName": "developer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publisher",
+            "columnName": "publisher",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "name"
+          ]
+        }
+      },
+      {
+        "tableName": "manga_reviews",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `media_item_id` INTEGER NOT NULL, `nota` REAL, `titulo_resenha` TEXT, `resenha` TEXT, `concluido_em_ms` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rating",
+            "columnName": "nota",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "reviewTitle",
+            "columnName": "titulo_resenha",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewText",
+            "columnName": "resenha",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "completedAtMs",
+            "columnName": "concluido_em_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "book_quotes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `media_item_id` INTEGER NOT NULL, `citacao` TEXT NOT NULL, `comentario` TEXT, `criado_em_ms` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quote",
+            "columnName": "citacao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comment",
+            "columnName": "comentario",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtMs",
+            "columnName": "criado_em_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "game_playthroughs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `media_item_id` INTEGER NOT NULL, `titulo` TEXT NOT NULL, `data_inicio_ms` INTEGER, `data_fim_ms` INTEGER, `horas_jogadas` INTEGER, `notas` TEXT, `progresso` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaItemId",
+            "columnName": "media_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDateMs",
+            "columnName": "data_inicio_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "endDateMs",
+            "columnName": "data_fim_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hoursPlayed",
+            "columnName": "horas_jogadas",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notas",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "progressPercent",
+            "columnName": "progresso",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9f6fc271edccbc7c4d5b4eee307dbdd8')"
+    ]
+  }
+}

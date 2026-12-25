@@ -11,10 +11,11 @@ import org.json.JSONArray
 import java.util.zip.GZIPInputStream
 
 /**
- * Imports the bundled game catalog (Wikidata facts, CC0) into the local game_cache table.
+ * Imports the bundled game catalog (Wikidata facts, plus IGDB ids) into the local game_cache table.
  *
  * Catalog format per entry: [title, release_date, igdb_platform_ids, igdb_id]. The date may be
- * only a year or a year and a month. The id is 0 when Wikidata doesn't have it.
+ * only a year or a year and a month. A game with no IGDB id has 0 there and may go on with
+ * [..., steam_app_id, genres, developer, publisher], 0 or empty when unknown.
  */
 object GameDatasetImporter {
     private const val TAG = "GameDatasetImporter"
@@ -42,11 +43,16 @@ object GameDatasetImporter {
         return List(entries.length()) { i ->
             val entry = entries.getJSONArray(i)
             val platforms = entry.getJSONArray(2)
+            val hasFacts = entry.length() > 4
             GameCacheEntity(
                 name = entry.getString(0),
                 igdbId = entry.getInt(3).takeIf { it > 0 },
                 releaseDate = entry.getString(1).ifEmpty { null },
                 platforms = List(platforms.length()) { platforms.getInt(it) }.joinToString("|").ifEmpty { null },
+                steamAppId = if (hasFacts) entry.getInt(4).takeIf { it > 0 } else null,
+                genres = if (hasFacts) entry.getJSONArray(5).takeIf { it.length() > 0 }?.toString() else null,
+                developer = if (hasFacts) entry.getString(6).ifEmpty { null } else null,
+                publisher = if (hasFacts) entry.getString(7).ifEmpty { null } else null,
             )
         }
     }

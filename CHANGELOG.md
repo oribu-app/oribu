@@ -112,6 +112,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   knows come first in the search, and the built-in list fills in after them, without covers.
   Most of its games carry their IGDB id, so adding one, even offline, always leads to that game's
   details and Steam prices.
+- Games IGDB doesn't have now show what the Steam store or Wikidata knows: synopsis, cover,
+  screenshots, genre, developer and publisher.
 - Game details: the achievements section and its unlocked/total progress bar now also show up
   for achievements synced from Steam/RetroAchievements, not only for manually entered counts.
 - Removed "Barra de ferramentas expandida" from Settings > Aparência — it was a persisted
@@ -141,6 +143,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Games: a game IGDB doesn't have no longer shows the synopsis and cover of another one with a
+  similar name.
 - Game prices, price history and Steam achievements never loaded for games on Steam. The Steam id is
   now found through IGDB, and prices use the current IsThereAnyDeal API. Achievements need a Steam
   profile with public game details.

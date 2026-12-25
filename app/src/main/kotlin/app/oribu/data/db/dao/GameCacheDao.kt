@@ -27,12 +27,13 @@ interface GameCacheDao {
 
     /**
      * Rows of a bundled catalog have no updated_at until IGDB completes them. The first catalog had
-     * gb_id instead, and the second one had no igdb_id.
+     * gb_id instead, and only the current one has steam_app_id. Completed rows without an igdb_id
+     * may hold the data of another game with a similar name.
      */
-    @Query("SELECT EXISTS(SELECT 1 FROM game_cache WHERE gb_id IS NULL AND updated_at IS NULL AND igdb_id IS NOT NULL)")
+    @Query("SELECT EXISTS(SELECT 1 FROM game_cache WHERE updated_at IS NULL AND steam_app_id IS NOT NULL)")
     suspend fun hasCurrentCatalog(): Boolean
 
-    @Query("DELETE FROM game_cache WHERE gb_id IS NOT NULL OR updated_at IS NULL")
+    @Query("DELETE FROM game_cache WHERE gb_id IS NOT NULL OR updated_at IS NULL OR igdb_id IS NULL")
     suspend fun deleteOldCatalog()
 
     @Query(

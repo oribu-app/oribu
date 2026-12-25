@@ -58,12 +58,6 @@ class SteamService(
             ?.filterIsInstance<Map<String, Any?>>()
             ?.map { SteamAchievement.fromJson(it) } ?: emptyList()
     }
-
-    fun getGameInfo(appId: Int): SteamAppDetails? {
-        val url = "https://store.steampowered.com/api/appdetails?appids=$appId"
-        val data = ((get(url)["$appId"] as? Map<*, *>)?.get("data") as? Map<*, *>) ?: return null
-        return SteamAppDetails.fromJson(data)
-    }
 }
 
 data class SteamGame(
@@ -106,32 +100,6 @@ data class SteamAchievement(
                 description = j["description"] as? String,
                 iconUrl = j["icon"] as? String,
                 iconGrayUrl = j["icongray"] as? String,
-            )
-    }
-}
-
-data class SteamAppDetails(
-    val name: String,
-    val shortDescription: String?,
-    val longDescription: String?,
-    val headerImageUrl: String?,
-    val developers: List<String>,
-    val publishers: List<String>,
-    val genres: List<String>,
-) {
-    companion object {
-        fun fromJson(j: Map<*, *>) =
-            SteamAppDetails(
-                name = j["name"] as? String ?: "",
-                shortDescription = j["short_description"] as? String,
-                longDescription = j["detailed_description"] as? String,
-                headerImageUrl = j["header_image"] as? String,
-                developers = (j["developers"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-                publishers = (j["publishers"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-                genres =
-                    (j["genres"] as? List<*>)
-                        ?.filterIsInstance<Map<String, Any?>>()
-                        ?.map { it["description"] as? String ?: "" } ?: emptyList(),
             )
     }
 }

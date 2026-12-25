@@ -111,7 +111,7 @@ If `anilist_username` is set in `secrets.json`, every cache update for a manga/w
 |---|---|---|
 | Movies | TMDB (`TmdbService`) | — |
 | Series | TMDB (`TmdbService`) | — |
-| Games | IGDB (`IgdbService`, requires a Twitch token); HLTB (`HltbService`) and ITAD (`ItadService`) for supplementary data; SteamGridDB (`SteamGridDbService`) for a cover when none is found; Steam / RetroAchievements (`RetroAchievementsService`, retro consoles only) for achievements | Prefix search / local dataset (`GameDatasetImporter`) |
+| Games | IGDB (`IgdbService`, requires a Twitch token); HLTB (`HltbService`) and ITAD (`ItadService`) for supplementary data; SteamGridDB (`SteamGridDbService`) for a cover when none is found; Steam / RetroAchievements (`RetroAchievementsService`, retro consoles only) for achievements | Local dataset (`GameDatasetImporter`); for its games missing from IGDB, the Steam store (`SteamStoreService`, no key) or the dataset's own facts, never a lookup by name |
 | Anime | AniList (`AniListService.searchAnime`/`getAnimeDetailsById`) | Kitsu (`KitsuService`) via `AnimeSearchService` |
 | Manga/Webtoons | AniList (`AniListService`, GraphQL) | MangaDex (`MangaDexService`) — only triggered when AniList returns no results (see `MangaSearchService.kt`); also provides the latest chapter count for ongoing series via the `/aggregate` endpoint. Then MangaBaka (`MangaBakaService`) when MangaDex also finds nothing |
 | Books | Google Books (`GoogleBooksService`) | Open Library (`OpenLibraryService`), then Hardcover (`HardcoverService`, only when a token is configured) |
