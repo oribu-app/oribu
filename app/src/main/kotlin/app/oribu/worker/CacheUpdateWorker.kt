@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.oribu.service.ApiServices
 import app.oribu.service.MediaCacheService
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 class CacheUpdateWorker(
@@ -22,6 +23,8 @@ class CacheUpdateWorker(
             ApiServices.init(applicationContext)
             MediaCacheService.updateAll()
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -27,16 +28,16 @@ import kotlinx.coroutines.withContext
 class SettingsDataViewModel : ViewModel() {
     var updatingCache by mutableStateOf(false)
     var updateDone by mutableStateOf(false)
+    var updateProgress by mutableStateOf(0 to 0)
+    var updateFailures by mutableIntStateOf(0)
 
     fun updateAllCache() {
         if (updatingCache) return
         viewModelScope.launch {
             updatingCache = true
             updateDone = false
-            val items = withContext(Dispatchers.IO) { DB.repo.getAll() }
-            items.filter { it.externalId != null }.forEach { item ->
-                MediaCacheService.fetchAndPersist(item)
-            }
+            updateProgress = 0 to 0
+            updateFailures = MediaCacheService.updateAll(everything = true) { done, total -> updateProgress = done to total }
             updatingCache = false
             updateDone = true
         }
@@ -64,9 +65,25 @@ fun SettingsDataScreen(
                 title = stringResource(R.string.settings_data_update_all),
                 subtitle =
                     when {
-                        vm.updatingCache -> stringResource(R.string.settings_data_updating)
-                        vm.updateDone -> stringResource(R.string.settings_data_update_success)
-                        else -> stringResource(R.string.settings_data_sync_subtitle)
+                        vm.updatingCache && vm.updateProgress.second > 0 -> {
+                            stringResource(R.string.settings_data_updating_progress, vm.updateProgress.first, vm.updateProgress.second)
+                        }
+
+                        vm.updatingCache -> {
+                            stringResource(R.string.settings_data_updating)
+                        }
+
+                        vm.updateDone && vm.updateFailures > 0 -> {
+                            pluralStringResource(R.plurals.settings_data_update_failures, vm.updateFailures, vm.updateFailures)
+                        }
+
+                        vm.updateDone -> {
+                            stringResource(R.string.settings_data_update_success)
+                        }
+
+                        else -> {
+                            stringResource(R.string.settings_data_sync_subtitle)
+                        }
                     },
                 onClick = { vm.updateAllCache() },
                 trailing = {

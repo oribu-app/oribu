@@ -12,11 +12,29 @@ import app.oribu.service.sync.TrackingPreferences
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
 
 object MediaCacheService {
     private val scope = CoroutineScope(Dispatchers.IO)
+
+    // Shorter than a day, so that a daily run starting a bit early doesn't skip the item.
+    private val ACTIVE_REFRESH_MS = TimeUnit.HOURS.toMillis(20)
+    private val SETTLED_REFRESH_MS = TimeUnit.DAYS.toMillis(7)
+
+    private val settledStatuses =
+        setOf(
+            MediaStatus.COMPLETED,
+            MediaStatus.FINISHED,
+            MediaStatus.PLATINUM,
+            MediaStatus.WATCHED,
+            MediaStatus.CONCLUDED,
+            MediaStatus.HISTORY,
+            MediaStatus.READ,
+            MediaStatus.DROPPED,
+        )
 
     suspend fun load(item: MediaItem): Map<String, Any?>? {
         val id = item.id ?: return null
@@ -74,6 +92,7 @@ object MediaCacheService {
             DB.cache.save(id, newData)
         } else {
             Log.d("MediaCache", "fetchAndStore: cache unchanged for ${item.title}")
+            DB.cache.markChecked(id)
         }
 
         syncAnimationFlag(item, id, newData)
@@ -890,13 +909,39 @@ object MediaCacheService {
 
     // ── Daily update of all items ─────────────────────────────────────────────
 
-    suspend fun updateAll() =
+    /**
+     * Refreshes the items that are due, or all of them with [everything]. The oldest go first: the
+     * system stops long background work, and the next run then picks up where this one was.
+     * Returns how many items couldn't be refreshed.
+     */
+    suspend fun updateAll(
+        everything: Boolean = false,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Int =
         withContext(Dispatchers.IO) {
-            DB.repo
-                .getAll()
-                .filter { it.externalId != null }
-                .forEach { item -> runCatching { fetchAndStore(item) } }
+            val now = System.currentTimeMillis()
+            val items = itemsToRefresh(DB.repo.getAll(), DB.cache.lastChecks(), now, everything)
+            var failed = 0
+            items.forEachIndexed { index, item ->
+                ensureActive()
+                if (!fetchAndPersist(item)) failed++
+                onProgress(index + 1, items.size)
+            }
+            failed
         }
+
+    internal fun itemsToRefresh(
+        items: List<MediaItem>,
+        lastChecks: Map<Int, Long>,
+        nowMs: Long,
+        everything: Boolean,
+    ): List<MediaItem> =
+        items
+            .filter { item ->
+                val checkedMs = lastChecks[item.id]
+                val interval = if (item.status in settledStatuses) SETTLED_REFRESH_MS else ACTIVE_REFRESH_MS
+                item.externalId != null && (everything || checkedMs == null || nowMs - checkedMs >= interval)
+            }.sortedBy { lastChecks[it.id] ?: 0L }
 
     // ── Series status check ───────────────────────────────────────────────────
 

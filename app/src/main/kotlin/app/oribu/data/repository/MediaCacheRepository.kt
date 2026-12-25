@@ -34,6 +34,11 @@ class MediaCacheRepository(
         )
     }
 
+    suspend fun markChecked(mediaItemId: Int) = dao.markChecked(mediaItemId, Date().time)
+
+    /** When each item was last fetched, by item id. */
+    suspend fun lastChecks(): Map<Int, Long> = dao.getLastChecks().associate { it.mediaItemId to it.checkedMs }
+
     suspend fun delete(mediaItemId: Int) = dao.delete(mediaItemId)
 
     suspend fun deleteAll() = dao.deleteAll()

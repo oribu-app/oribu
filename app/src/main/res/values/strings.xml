@@ -586,6 +586,11 @@
     <!-- Settings: Data -->
     <string name="settings_data_update_all">Update all caches</string>
     <string name="settings_data_updating">Updating…</string>
+    <string name="settings_data_updating_progress">Updating… %1$d of %2$d</string>
+    <plurals name="settings_data_update_failures">
+        <item quantity="one">%1$d item couldn\'t be updated</item>
+        <item quantity="other">%1$d items couldn\'t be updated</item>
+    </plurals>
     <string name="settings_data_update_success">Cache updated successfully</string>
     <string name="settings_data_sync_subtitle">Sync metadata with the APIs</string>
     <string name="settings_data_delete_all">Delete all data</string>

@@ -586,6 +586,11 @@
     <!-- Configurações: Dados -->
     <string name="settings_data_update_all">Atualizar todos os caches</string>
     <string name="settings_data_updating">Atualizando…</string>
+    <string name="settings_data_updating_progress">Atualizando… %1$d de %2$d</string>
+    <plurals name="settings_data_update_failures">
+        <item quantity="one">%1$d item não pôde ser atualizado</item>
+        <item quantity="other">%1$d itens não puderam ser atualizados</item>
+    </plurals>
     <string name="settings_data_update_success">Cache atualizado com sucesso</string>
     <string name="settings_data_sync_subtitle">Sincronizar metadados com as APIs</string>
     <string name="settings_data_delete_all">Apagar todos os dados</string>
