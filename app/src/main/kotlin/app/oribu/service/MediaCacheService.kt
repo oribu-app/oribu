@@ -3,6 +3,7 @@
 import android.util.Log
 import app.oribu.R
 import app.oribu.data.db.DB
+import app.oribu.data.db.entity.GameCacheEntity
 import app.oribu.model.ApiSearchResult
 import app.oribu.model.MediaItem
 import app.oribu.model.MediaStatus
@@ -23,6 +24,9 @@ object MediaCacheService {
     // Shorter than a day, so that a daily run starting a bit early doesn't skip the item.
     private val ACTIVE_REFRESH_MS = TimeUnit.HOURS.toMillis(20)
     private val SETTLED_REFRESH_MS = TimeUnit.DAYS.toMillis(7)
+
+    // IGDB takes 500 ids at once, but each game brings some 10 KB.
+    private const val IGDB_BATCH = 50
 
     private val settledStatuses =
         setOf(
@@ -57,13 +61,15 @@ object MediaCacheService {
 
     /**
      * [forceSync]: integrations to run for this item even if their "update automatically" switch
-     * is off — used by Settings → Tracking → "Sync now". Returns whether the item was refreshed.
+     * is off — used by Settings → Tracking → "Sync now". [igdbGames]: games already fetched, by IGDB id.
+     * Returns whether the item was refreshed.
      */
     suspend fun fetchAndPersist(
         item: MediaItem,
         forceSync: Set<TrackingIntegration> = emptySet(),
+        igdbGames: Map<Int, IgdbGame> = emptyMap(),
     ) = withContext(Dispatchers.IO) {
-        runCatching { fetchAndStore(item, forceSync) }.getOrDefault(false)
+        runCatching { fetchAndStore(item, forceSync, igdbGames) }.getOrDefault(false)
     }
 
     private fun shouldSync(
@@ -74,11 +80,12 @@ object MediaCacheService {
     private suspend fun fetchAndStore(
         item: MediaItem,
         forceSync: Set<TrackingIntegration> = emptySet(),
+        igdbGames: Map<Int, IgdbGame> = emptyMap(),
     ): Boolean {
         val id = item.id ?: return false
         Log.d("MediaCache", "fetchAndStore: item=${item.title} id=$id type=${item.type}")
         val fetched =
-            fetchFromApi(item, forceSync) ?: run {
+            fetchFromApi(item, forceSync, igdbGames) ?: run {
                 Log.w("MediaCache", "fetchAndStore: fetchFromApi returned null for ${item.title}")
                 return false
             }
@@ -252,12 +259,13 @@ object MediaCacheService {
     private suspend fun fetchFromApi(
         item: MediaItem,
         forceSync: Set<TrackingIntegration>,
+        igdbGames: Map<Int, IgdbGame>,
     ): Map<String, Any?>? {
         val externalId = item.externalId ?: return null
         return when (item.type) {
             MediaType.MOVIE -> fetchMovie(externalId)
             MediaType.SERIES -> fetchSeries(externalId)
-            MediaType.GAME -> fetchGame(item, forceSync)
+            MediaType.GAME -> fetchGame(item, forceSync, igdbGames)
             MediaType.MANGA, MediaType.WEBTOON -> fetchManga(item)
             MediaType.ANIME -> fetchAnime(item)
             MediaType.BOOK -> fetchBook(item)
@@ -335,30 +343,48 @@ object MediaCacheService {
         }
     }
 
+    private suspend fun catalogGame(item: MediaItem) = ApiSearchResult.bundledGameTitle(item.externalId)?.let { DB.games.getByName(it) }
+
+    /** Old items may still have a Giant Bomb id, which on IGDB belongs to another game. */
+    private fun igdbIdOf(
+        item: MediaItem,
+        catalog: GameCacheEntity?,
+    ): Int? = (item.externalId?.toIntOrNull() ?: catalog?.igdbId)?.takeIf { item.apiSource != "giant_bomb" }
+
+    /** Empty on errors: each game is then asked for on its own. */
+    private suspend fun fetchIgdbGames(items: List<MediaItem>): Map<Int, IgdbGame> {
+        if (!ApiServices.igdbAvailable) return emptyMap()
+        val ids = items.filter { it.type == MediaType.GAME }.mapNotNull { igdbIdOf(it, catalogGame(it)) }.distinct()
+        return runCatching { ApiServices.igdb.getGames(ids) }.getOrDefault(emptyMap())
+    }
+
     private suspend fun fetchGame(
         item: MediaItem,
         forceSync: Set<TrackingIntegration>,
+        igdbGames: Map<Int, IgdbGame>,
     ): Map<String, Any?>? {
         if (!ApiServices.igdbAvailable && ApiServices.gameCache == null) return null
 
         val result = mutableMapOf<String, Any?>()
 
         // 1. Get IGDB details by ID (works for apiSource="igdb" and legacy items)
-        val catalog = ApiSearchResult.bundledGameTitle(item.externalId)?.let { DB.games.getByName(it) }
-        // Old items may still have a Giant Bomb id, which on IGDB belongs to another game.
-        val igdbId = (item.externalId?.toIntOrNull() ?: catalog?.igdbId)?.takeIf { item.apiSource != "giant_bomb" }
+        val catalog = catalogGame(item)
+        val igdbId = igdbIdOf(item, catalog)
         val saved = item.id?.let { DB.cache.load(it) }
         // Without IGDB, what's left to look up is the name, which may bring another game.
         val keepSaved = igdbId != null && saved != null && !ApiServices.igdbAvailable
         if (keepSaved) result.putAll(saved.orEmpty())
-        val igdbResult =
+        val igdbGame =
             if (ApiServices.igdbAvailable && igdbId != null) {
-                withContext(Dispatchers.IO) {
-                    runCatching { ApiServices.igdb.getGameDetails(igdbId) }
-                }.getOrElse { return null }
+                igdbGames[igdbId]
+                    ?: withContext(Dispatchers.IO) {
+                        runCatching { ApiServices.igdb.getGames(listOf(igdbId))[igdbId] }.getOrNull()
+                    }
+                    ?: return null
             } else {
                 null
             }
+        val igdbResult = igdbGame?.details
 
         if (igdbResult != null) {
             result["title"] = igdbResult.title
@@ -490,30 +516,20 @@ object MediaCacheService {
         if (result.isEmpty()) return null
 
         // 3b. DLCs, expansões e recomendações (jogos similares)
-        if (ApiServices.igdbAvailable && igdbId != null) {
-            val related =
-                withContext(Dispatchers.IO) {
-                    runCatching { ApiServices.igdb.getRelatedGames(igdbId) }.getOrNull()
-                }
-            if (related == null) {
-                RELATED_GAME_KEYS.forEach { key -> saved?.get(key)?.let { result[key] = it } }
-            } else {
-                fun toMaps(list: List<app.oribu.service.IgdbRelatedGame>) =
-                    list.map { mapOf("igdbId" to it.igdbId, "title" to it.title, "coverUrl" to it.coverUrl) }
-                if (related.dlcs.isNotEmpty()) result["dlcs"] = toMaps(related.dlcs)
-                if (related.expansions.isNotEmpty()) result["expansions"] = toMaps(related.expansions)
-                if (related.recommendations.isNotEmpty()) result["recommendations"] = toMaps(related.recommendations)
-            }
-        }
+        if (igdbGame != null) {
+            fun toMaps(list: List<app.oribu.service.IgdbRelatedGame>) =
+                list.map { mapOf("igdbId" to it.igdbId, "title" to it.title, "coverUrl" to it.coverUrl) }
+            val related = igdbGame.related
+            if (related.dlcs.isNotEmpty()) result["dlcs"] = toMaps(related.dlcs)
+            if (related.expansions.isNotEmpty()) result["expansions"] = toMaps(related.expansions)
+            if (related.recommendations.isNotEmpty()) result["recommendations"] = toMaps(related.recommendations)
 
-        if (ApiServices.igdbAvailable && igdbId != null) {
-            withContext(Dispatchers.IO) {
-                runCatching { ApiServices.igdb.getTimeToBeat(igdbId) }
-            }.onSuccess { time ->
-                time?.takeIf { it.hasData }?.let {
-                    result["timeToBeat"] = mapOf("hastily" to it.hastily, "normally" to it.normally, "completely" to it.completely)
-                }
-            }.onFailure { saved?.get("timeToBeat")?.let { result["timeToBeat"] = it } }
+            igdbGame.timeToBeat
+                .onSuccess { time ->
+                    time?.takeIf { it.hasData }?.let {
+                        result["timeToBeat"] = mapOf("hastily" to it.hastily, "normally" to it.normally, "completely" to it.completely)
+                    }
+                }.onFailure { saved?.get("timeToBeat")?.let { result["timeToBeat"] = it } }
         }
 
         // 4. Steam achievements
@@ -960,10 +976,14 @@ object MediaCacheService {
             val now = System.currentTimeMillis()
             val items = itemsToRefresh(DB.repo.getAll(), DB.cache.lastChecks(), now, everything)
             var failed = 0
-            items.forEachIndexed { index, item ->
-                ensureActive()
-                if (!fetchAndPersist(item)) failed++
-                onProgress(index + 1, items.size)
+            var done = 0
+            items.chunked(IGDB_BATCH).forEach { batch ->
+                val igdbGames = fetchIgdbGames(batch)
+                batch.forEach { item ->
+                    ensureActive()
+                    if (!fetchAndPersist(item, igdbGames = igdbGames)) failed++
+                    onProgress(++done, items.size)
+                }
             }
             failed
         }
@@ -1105,8 +1125,6 @@ object MediaCacheService {
 
     /** Compara o cache local com os dados recém-buscados. Função pura, extraída para teste. */
     private val SYNCED_ACHIEVEMENT_KEYS = listOf("achievements", "totalAchievements", "achievementsUnlocked")
-
-    private val RELATED_GAME_KEYS = listOf("dlcs", "expansions", "recommendations")
 
     fun timeToBeat(cache: Map<String, Any?>?): IgdbTimeToBeat? {
         val saved = cache?.get("timeToBeat") as? Map<*, *> ?: return null

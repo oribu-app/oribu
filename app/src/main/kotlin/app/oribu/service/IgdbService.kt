@@ -96,6 +96,16 @@ class IgdbService(
             "involved_companies.company.name, involved_companies.developer, involved_companies.publisher, " +
             "platforms.name, platforms.id, aggregated_rating_count, aggregated_rating, rating_count, rating, follows, hypes"
 
+    private val detailFields =
+        "name, cover.url, first_release_date, genres.name, " +
+            "summary, involved_companies.company.name, involved_companies.developer, " +
+            "involved_companies.publisher, platforms.name, platforms.id, artworks.url, " +
+            "external_games.uid, external_games.external_game_source, storyline, themes.name, " +
+            "game_modes.name, screenshots.url, videos.name, videos.video_id"
+
+    private val relatedFields =
+        "dlcs.name, dlcs.cover.url, expansions.name, expansions.cover.url, similar_games.name, similar_games.cover.url"
+
     private fun send(
         endpoint: String,
         body: String,
@@ -174,23 +184,6 @@ class IgdbService(
         return filterAndRank(upcoming + released + fts)
     }
 
-    fun searchByTitles(titles: List<String>): List<ApiSearchResult> {
-        if (titles.isEmpty()) return emptyList()
-        val cleaned =
-            titles
-                .map { it.replace("\"", "").replace(Regex("[®™©]"), "").trim() }
-                .filter { it.isNotEmpty() }
-                .toSet()
-                .toList()
-        if (cleaned.isEmpty()) return emptyList()
-        val where = cleaned.joinToString(" | ") { "name ~ \"$it\"" }
-        val limit = (cleaned.size * 2).coerceIn(1, 100)
-        val body =
-            "fields $baseFields, summary; where ($where) & version_parent = null & " +
-                "category = (0,2,4,8,9,10,11) & cover != null; limit $limit;"
-        return filterAndRank(post("games", body))
-    }
-
     fun searchByName(name: String): ApiSearchResult? {
         val q = name.replace("\"", "").trim()
         // aggregated_rating_count/parent_game sozinhos excluem jogos ainda não lançados
@@ -207,17 +200,39 @@ class IgdbService(
     }
 
     fun getGameDetails(igdbId: Int): ApiSearchResult {
-        val body =
-            "where id = $igdbId; fields name, cover.url, first_release_date, genres.name, " +
-                "summary, involved_companies.company.name, involved_companies.developer, " +
-                "involved_companies.publisher, platforms.name, platforms.id, artworks.url, " +
-                "external_games.uid, external_games.external_game_source, storyline, themes.name, " +
-                "game_modes.name, screenshots.url, videos.name, videos.video_id; limit 1;"
-        val results = post("games", body)
-        if (results.isEmpty()) throw ApiException("IGDB", ApiErrorReason.NOT_FOUND)
-        val game = results.first()
-        return mapGame(game)?.copy(gameExtras = gameExtras(game)) ?: ApiSearchResult(externalId = igdbId.toString(), title = "")
+        val game =
+            post("games", "where id = $igdbId; fields $detailFields; limit 1;").firstOrNull()
+                ?: throw ApiException("IGDB", ApiErrorReason.NOT_FOUND)
+        return details(game)
     }
+
+    /** Everything about up to 500 games in two requests; the ones IGDB doesn't have are left out. */
+    fun getGames(igdbIds: Collection<Int>): Map<Int, IgdbGame> {
+        if (igdbIds.isEmpty()) return emptyMap()
+        val ids = igdbIds.joinToString(",")
+        val games = post("games", "where id = ($ids); fields $detailFields, $relatedFields; limit 500;")
+        val times =
+            runCatching {
+                post("game_time_to_beats", "where game_id = ($ids); fields game_id, hastily, normally, completely; limit 500;")
+                    .associateBy { it["game_id"] }
+            }
+        return games
+            .mapNotNull { game ->
+                val id = game["id"] as? Double ?: return@mapNotNull null
+                id.toInt() to IgdbGame(details(game), relatedGames(game), times.map { byGame -> byGame[id]?.let(::timeToBeat) })
+            }.toMap()
+    }
+
+    private fun details(game: Map<String, Any?>): ApiSearchResult =
+        mapGame(game)?.copy(gameExtras = gameExtras(game))
+            ?: ApiSearchResult(externalId = (game["id"] as? Double)?.toInt().toString(), title = "")
+
+    private fun timeToBeat(r: Map<String, Any?>) =
+        IgdbTimeToBeat(
+            hastily = (r["hastily"] as? Double)?.toInt(),
+            normally = (r["normally"] as? Double)?.toInt(),
+            completely = (r["completely"] as? Double)?.toInt(),
+        )
 
     /** Leaves out the app ids IGDB links to more than one game. */
     fun findBySteamIds(appIds: List<String>): Map<String, ApiSearchResult> {
@@ -235,14 +250,8 @@ class IgdbService(
             }.toMap()
     }
 
-    /** DLCs, expansões e jogos similares (recomendações), numa única chamada via campos aninhados. */
-    fun getRelatedGames(igdbId: Int): IgdbRelatedGames {
-        val body =
-            "fields dlcs.name, dlcs.cover.url, expansions.name, expansions.cover.url, " +
-                "similar_games.name, similar_games.cover.url; where id = $igdbId; limit 1;"
-        val results = post("games", body)
-        val r = results.firstOrNull() ?: return IgdbRelatedGames(emptyList(), emptyList(), emptyList())
-
+    /** DLCs, expansões e jogos similares (recomendações). */
+    private fun relatedGames(r: Map<String, Any?>): IgdbRelatedGames {
         fun mapEntries(key: String): List<IgdbRelatedGame> =
             (r[key] as? List<*>)?.filterIsInstance<Map<String, Any?>>()?.mapNotNull { g ->
                 val name = g["name"] as? String ?: return@mapNotNull null
@@ -260,18 +269,6 @@ class IgdbService(
             dlcs = mapEntries("dlcs"),
             expansions = mapEntries("expansions"),
             recommendations = mapEntries("similar_games"),
-        )
-    }
-
-    fun getTimeToBeat(igdbId: Int): IgdbTimeToBeat? {
-        val body = "where game_id = $igdbId; fields hastily, normally, completely; limit 1;"
-        val results = post("game_time_to_beats", body)
-        if (results.isEmpty()) return null
-        val r = results.first()
-        return IgdbTimeToBeat(
-            hastily = (r["hastily"] as? Double)?.toInt(),
-            normally = (r["normally"] as? Double)?.toInt(),
-            completely = (r["completely"] as? Double)?.toInt(),
         )
     }
 
@@ -445,6 +442,13 @@ class IgdbService(
         )
     }
 }
+
+/** [timeToBeat] is a failure when IGDB didn't answer, and null when it has no times for the game. */
+data class IgdbGame(
+    val details: ApiSearchResult,
+    val related: IgdbRelatedGames,
+    val timeToBeat: Result<IgdbTimeToBeat?>,
+)
 
 data class IgdbRelatedGame(
     val igdbId: Int,
