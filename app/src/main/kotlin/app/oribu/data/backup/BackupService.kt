@@ -134,8 +134,15 @@ object BackupService {
                 val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
                 val file =
                     DocumentsContract.createDocument(resolver, parent, MIME, name) ?: throw BackupException(BackupErrorReason.WRITE_FAILED)
-                resolver.openOutputStream(file)?.bufferedWriter()?.use { it.write(BackupCodec.encode(payload)) }
-                    ?: throw BackupException(BackupErrorReason.WRITE_FAILED)
+                try {
+                    resolver.openOutputStream(file)?.bufferedWriter()?.use { it.write(BackupCodec.encode(payload)) }
+                        ?: throw BackupException(BackupErrorReason.WRITE_FAILED)
+                    // A full disk can cut the file short, and the old backups are deleted right after this.
+                    if (read(context, file).itemCount != payload.itemCount) throw BackupException(BackupErrorReason.WRITE_FAILED)
+                } catch (e: Exception) {
+                    runCatching { DocumentsContract.deleteDocument(resolver, file) }
+                    throw BackupException(BackupErrorReason.WRITE_FAILED, e)
+                }
             } catch (e: BackupException) {
                 throw e
             } catch (e: Exception) {

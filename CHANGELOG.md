@@ -147,6 +147,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- A backup that couldn't be written completely is deleted instead of staying in the folder and
+  pushing out a good one.
 - A series that ended or was cancelled stays in Watching until every episode is marked.
 - Games showed a release date one day early in the Americas.
 - A postponed game, movie, manga or book kept its old release date.
