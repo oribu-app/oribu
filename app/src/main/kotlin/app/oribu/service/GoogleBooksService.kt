@@ -3,7 +3,6 @@
 import app.oribu.model.ApiSearchResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -12,7 +11,6 @@ import java.util.Locale
 class GoogleBooksService(
     private val apiKey: String? = null,
 ) {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val base = "https://www.googleapis.com/books/v1"
 
@@ -20,7 +18,7 @@ class GoogleBooksService(
 
     private fun get(url: String): Map<String, Any?> {
         val req = Request.Builder().url(url).build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("Google Books", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         return gson.fromJson(resp, type) ?: emptyMap()
     }
@@ -74,16 +72,13 @@ class GoogleBooksService(
             .sortedBy { if (it.coverUrl != null) 0 else 1 }
     }
 
-    /**
-     * `get()` não lança exceção em respostas HTTP não-2xx, então uma chave inválida precisa ser
-     * detectada pelo corpo (Google Books devolve `{"error": {...}}` nesse caso).
-     */
+    /** Google Books answers an invalid key with 400, like any other malformed request. */
     fun testConnection() {
         val key = if (!apiKey.isNullOrEmpty()) "&key=$apiKey" else ""
-        val url = "$base/volumes?q=teste$key"
-        val error = get(url)["error"] as? Map<*, *>
-        if (error != null) {
-            throw ApiException("Google Books", ApiErrorReason.UNAUTHORIZED, (error["code"] as? Double)?.toInt())
+        try {
+            get("$base/volumes?q=teste$key")
+        } catch (e: ApiException) {
+            throw if (e.httpCode == 400) ApiException("Google Books", ApiErrorReason.UNAUTHORIZED, 400) else e
         }
     }
 
@@ -93,7 +88,7 @@ class GoogleBooksService(
 
     fun getDetails(volumeId: String): Map<String, Any?>? {
         val key = if (!apiKey.isNullOrEmpty()) "?key=$apiKey" else ""
-        return runCatching { get("$base/volumes/$volumeId$key") }.getOrNull()?.ifEmpty { null }
+        return get("$base/volumes/$volumeId$key").ifEmpty { null }
     }
 
     private fun mapBook(item: Map<String, Any?>): ApiSearchResult? {

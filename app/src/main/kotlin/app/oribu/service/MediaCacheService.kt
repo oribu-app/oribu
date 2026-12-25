@@ -498,7 +498,7 @@ object MediaCacheService {
         val externalId = item.externalId ?: return null
         return when (item.apiSource) {
             "mangadex" -> {
-                fetchMangaFromMangaDex(externalId)
+                fetchMangaFromMangaDex(item, externalId)
             }
 
             "mangabaka" -> {
@@ -513,18 +513,25 @@ object MediaCacheService {
         }
     }
 
-    private suspend fun fetchMangaFromMangaDex(externalId: String): Map<String, Any?>? {
+    /** Null when MangaDex has no chapters; the last known one when it doesn't answer. */
+    private suspend fun latestChapter(
+        item: MediaItem,
+        mangaDexId: String,
+    ): Int? =
+        withContext(Dispatchers.IO) {
+            runCatching { ApiServices.mangadex.getLatestChapterNumber(mangaDexId)?.toInt() }
+                .getOrElse { (item.id?.let { id -> DB.cache.load(id) }?.get("chapters") as? Double)?.toInt() }
+        }
+
+    private suspend fun fetchMangaFromMangaDex(
+        item: MediaItem,
+        externalId: String,
+    ): Map<String, Any?>? {
         val raw =
             withContext(Dispatchers.IO) {
                 runCatching { ApiServices.mangadex.getDetailsById(externalId) }.getOrNull()
             } ?: return null
-        val latestChapter =
-            withContext(Dispatchers.IO) {
-                runCatching { ApiServices.mangadex.getLatestChapterNumber(externalId) }.getOrNull()
-            }
-        return raw.toMutableMap().apply {
-            if (latestChapter != null) put("chapters", latestChapter.toInt())
-        }
+        return raw.toMutableMap().apply { put("chapters", latestChapter(item, externalId)) }
     }
 
     private suspend fun fetchAnime(item: MediaItem): Map<String, Any?>? {
@@ -669,11 +676,7 @@ object MediaCacheService {
                 }
             if (mangaDexId != null) {
                 result["mangaDexId"] = mangaDexId
-                val latestChapter =
-                    withContext(Dispatchers.IO) {
-                        runCatching { ApiServices.mangadex.getLatestChapterNumber(mangaDexId) }.getOrNull()
-                    }
-                if (latestChapter != null) result["chapters"] = latestChapter.toInt()
+                result["chapters"] = latestChapter(item, mangaDexId)
             }
         }
 
@@ -702,7 +705,7 @@ object MediaCacheService {
             } ?: return null
 
         // Extract fields from volumeInfo so the detail screen can read them directly
-        val info = raw["volumeInfo"] as? Map<*, *> ?: return raw
+        val info = raw["volumeInfo"] as? Map<*, *> ?: return null
         val imgLinks = info["imageLinks"] as? Map<*, *>
         val coverUrl =
             (

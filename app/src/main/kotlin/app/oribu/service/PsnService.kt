@@ -2,13 +2,12 @@
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class PsnService(
     private val accessToken: String,
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val base = "https://m.np.playstation.com/api/trophy/v1"
 

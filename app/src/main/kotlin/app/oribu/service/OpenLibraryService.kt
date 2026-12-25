@@ -3,23 +3,28 @@
 import app.oribu.model.ApiSearchResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 class OpenLibraryService {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val base = "https://openlibrary.org"
 
     private fun get(url: String): Map<String, Any?> {
         val req = Request.Builder().url(url).build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("Open Library", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         return gson.fromJson(resp, type) ?: emptyMap()
     }
+
+    private fun getIfExists(url: String): Map<String, Any?>? =
+        try {
+            get(url)
+        } catch (e: ApiException) {
+            if (e.reason == ApiErrorReason.NOT_FOUND) null else throw e
+        }
 
     fun searchBooks(query: String): List<ApiSearchResult> {
         if (query.isBlank()) return emptyList()
@@ -33,8 +38,13 @@ class OpenLibraryService {
     }
 
     fun getDetails(workKey: String): Map<String, Any?>? {
-        val id = workKey.removePrefix("/works/")
-        val work = runCatching { get("$base/works/$id.json") }.getOrNull()?.ifEmpty { null } ?: return null
+        var id = workKey.removePrefix("/works/")
+        var work = get("$base/works/$id.json")
+        // Works merged into another one answer with where it went.
+        (work["location"] as? String)?.let { location ->
+            id = location.removePrefix("/works/")
+            work = get("$base/works/$id.json")
+        }
 
         val description =
             when (val d = work["description"]) {
@@ -49,10 +59,10 @@ class OpenLibraryService {
                 ?.filterIsInstance<Map<*, *>>()
                 ?.mapNotNull { entry -> (entry["author"] as? Map<*, *>)?.get("key") as? String }
                 ?.mapNotNull { authorKey ->
-                    runCatching { get("$base$authorKey.json") }.getOrNull()?.get("name") as? String
+                    getIfExists("$base$authorKey.json")?.get("name") as? String
                 }
 
-        val editions = runCatching { get("$base/works/$id/editions.json") }.getOrNull()
+        val editions = getIfExists("$base/works/$id/editions.json")
         val firstEdition = (editions?.get("entries") as? List<*>)?.filterIsInstance<Map<*, *>>()?.firstOrNull()
         val publisher = (firstEdition?.get("publishers") as? List<*>)?.filterIsInstance<String>()?.firstOrNull()
         val pages = (firstEdition?.get("number_of_pages") as? Double)?.toInt()

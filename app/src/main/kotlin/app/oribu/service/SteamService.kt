@@ -2,28 +2,24 @@
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class SteamService(
     private val apiKey: String,
     private val steamId: String,
 ) {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val baseUrl = "https://api.steampowered.com"
 
     private fun get(url: String): Map<String, Any?> {
         val req = Request.Builder().url(url).build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("Steam", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         return gson.fromJson(resp, type) ?: emptyMap()
     }
 
     /**
-     * `get()` não lança em respostas não-2xx e a Steam Web API devolve um `response` vazio (sem
-     * "players") tanto para chave inválida quanto para SteamID inválido — trata os dois casos
-     * como falha de validação.
+     * An invalid key is an HTTP error, but an invalid SteamID is a successful answer without players.
      */
     fun testConnection() {
         val url = "$baseUrl/ISteamUser/GetPlayerSummaries/v0002/?key=$apiKey&steamids=$steamId"

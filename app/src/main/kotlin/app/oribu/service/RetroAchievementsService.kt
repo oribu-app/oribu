@@ -3,7 +3,6 @@ package app.oribu.service
 import app.oribu.model.GameConsole
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
 
@@ -32,7 +31,7 @@ class RetroAchievementsService(
     private val username: String,
     private val apiKey: String,
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val base = "https://retroachievements.org/API"
 

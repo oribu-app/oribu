@@ -3,7 +3,6 @@
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -26,20 +25,19 @@ data class ItadPricePoint(
 class ItadService(
     private val apiKey: String,
 ) {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val base = "https://api.isthereanydeal.com"
 
     private fun get(url: String): Map<String, Any?> {
         val req = Request.Builder().url(url).build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("ITAD", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         return gson.fromJson(resp, type) ?: emptyMap()
     }
 
     private fun getList(url: String): List<Map<String, Any?>> {
         val req = Request.Builder().url(url).build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "[]" }
+        val resp = ApiHttp.text("ITAD", req)
         val type = object : TypeToken<List<Map<String, Any?>>>() {}.type
         return gson.fromJson(resp, type) ?: emptyList()
     }
@@ -53,7 +51,7 @@ class ItadService(
                 .post(body)
                 .build()
         return try {
-            parsePrices(client.newCall(req).execute().use { it.body?.string() ?: "[]" })
+            parsePrices(ApiHttp.text("ITAD", req))
         } catch (_: Exception) {
             emptyList()
         }
@@ -78,8 +76,7 @@ class ItadService(
 
     /**
      * Reaproveita o endpoint de lookup (`lookupGameUuid`) com um app id fixo (Portal 2) só para
-     * validar a chave — `get()` não lança em respostas não-2xx, então uma chave inválida é
-     * detectada pela ausência do campo "found" ou por um "error" explícito no corpo.
+     * validar a chave.
      */
     fun testConnection() {
         val url = "$base/games/lookup/v1?key=$apiKey&appid=620"

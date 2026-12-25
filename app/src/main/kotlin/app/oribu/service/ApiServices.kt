@@ -28,7 +28,6 @@ object ApiServices {
     private var _itad: ItadService? = null
     private var _steamGridDb: SteamGridDbService? = null
     private var _retroAchievements: RetroAchievementsService? = null
-    private var igdbToken: IgdbToken? = null
     private var _gameSearch: GameSearchService? = null
     private var _gameCache: GameCacheService? = null
     private var _aniListUsername: String? = null
@@ -74,9 +73,16 @@ object ApiServices {
             // IGDB
             if (secrets.igdbConfigurado) {
                 runCatching {
-                    igdbToken = IgdbAuthService.loadCachedToken(context, secrets.igdbClientId)
-                        ?: IgdbAuthService.getAccessToken(context, secrets.igdbClientId!!, secrets.igdbClientSecret!!)
-                    _igdb = IgdbService(clientId = secrets.igdbClientId!!, accessToken = igdbToken!!.accessToken)
+                    val appContext = context.applicationContext
+                    val clientId = secrets.igdbClientId!!
+                    val clientSecret = secrets.igdbClientSecret!!
+                    val token =
+                        IgdbAuthService.loadCachedToken(appContext, clientId)
+                            ?: IgdbAuthService.getAccessToken(appContext, clientId, clientSecret)
+                    _igdb =
+                        IgdbService(clientId, token.accessToken) {
+                            runCatching { IgdbAuthService.getAccessToken(appContext, clientId, clientSecret).accessToken }.getOrNull()
+                        }
                 }.fold(
                     onSuccess = { _igdbAuthFailed = false },
                     onFailure = {
@@ -85,7 +91,6 @@ object ApiServices {
                     },
                 )
             } else {
-                igdbToken = null
                 _igdb = null
                 _igdbAuthFailed = false
             }
@@ -185,26 +190,6 @@ object ApiServices {
 
     fun clearPsnToken() {
         _psn = null
-    }
-
-    suspend fun renewIgdbIfNeeded(context: Context) {
-        if (igdbToken == null || !igdbToken!!.isExpired) return
-        val secrets = effectiveSecrets(context)
-        if (!secrets.igdbConfigurado) return
-        runCatching {
-            igdbToken =
-                withContext(Dispatchers.IO) {
-                    IgdbAuthService.getAccessToken(context, secrets.igdbClientId!!, secrets.igdbClientSecret!!)
-                }
-            _igdb = IgdbService(clientId = secrets.igdbClientId!!, accessToken = igdbToken!!.accessToken)
-        }.fold(
-            onSuccess = { _igdbAuthFailed = false },
-            onFailure = {
-                igdbToken = null
-                _igdb = null
-                _igdbAuthFailed = true
-            },
-        )
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────

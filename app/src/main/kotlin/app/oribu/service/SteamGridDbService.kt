@@ -2,7 +2,6 @@ package app.oribu.service
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URI
 import java.net.URLEncoder
@@ -30,7 +29,7 @@ data class SteamGridDbCover(
 class SteamGridDbService(
     private val apiKey: String,
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val base = "https://www.steamgriddb.com/api/v2"
 

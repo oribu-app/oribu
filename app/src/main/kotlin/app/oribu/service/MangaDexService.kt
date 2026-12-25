@@ -3,13 +3,11 @@ package app.oribu.service
 import app.oribu.model.ApiSearchResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
 import java.util.Date
 
 class MangaDexService {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val base = "https://api.mangadex.org"
 
@@ -20,7 +18,7 @@ class MangaDexService {
                 .url(url)
                 .addHeader("Accept", "application/json")
                 .build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("MangaDex", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         return gson.fromJson(resp, type) ?: emptyMap()
     }

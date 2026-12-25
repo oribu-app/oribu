@@ -3,14 +3,13 @@ package app.oribu.service
 import androidx.core.text.HtmlCompat
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.util.Locale
 
 /** Public store pages: unlike [SteamService], it needs no key or account. */
 class SteamStoreService {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
 
     fun getGame(appId: Int): SteamStoreGame? {

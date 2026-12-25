@@ -5,14 +5,13 @@ import app.oribu.ui.locale.isPortugueseLocale
 import app.oribu.ui.locale.tmdbLocale
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Date
 
 class TmdbService(
     credential: String,
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val base = "https://api.themoviedb.org/3"
 

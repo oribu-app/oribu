@@ -4,7 +4,6 @@ import app.oribu.model.ApiSearchResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Date
@@ -12,7 +11,6 @@ import java.util.Date
 class AniListService(
     private val accessToken: String? = null,
 ) {
-    private val client = OkHttpClient()
     private val gson = Gson()
     private val apiUrl = "https://graphql.anilist.co"
 
@@ -30,7 +28,7 @@ class AniListService(
                 .apply { accessToken?.let { addHeader("Authorization", "Bearer $it") } }
                 .post(body.toRequestBody("application/json".toMediaType()))
                 .build()
-        val resp = client.newCall(req).execute().use { it.body?.string() ?: "{}" }
+        val resp = ApiHttp.text("AniList", req)
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         val decoded: Map<String, Any?> = gson.fromJson(resp, type) ?: emptyMap()
         return decoded["data"] as? Map<String, Any?> ?: emptyMap()

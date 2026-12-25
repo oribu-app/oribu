@@ -7,17 +7,18 @@ import app.oribu.model.GameVideo
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.File
 import java.util.Date
 
 class IgdbService(
     private val clientId: String,
-    private val accessToken: String,
+    @Volatile private var accessToken: String,
+    private val renewToken: () -> String? = { null },
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val base = "https://api.igdb.com/v4"
     private val coverSize = "cover_big"
@@ -93,19 +94,40 @@ class IgdbService(
             "involved_companies.company.name, involved_companies.developer, involved_companies.publisher, " +
             "platforms.name, platforms.id, aggregated_rating_count, aggregated_rating, rating_count, rating, follows, hypes"
 
+    private fun send(
+        endpoint: String,
+        body: String,
+        token: String,
+    ): Response =
+        client
+            .newCall(
+                Request
+                    .Builder()
+                    .url("$base/$endpoint")
+                    .addHeader("Client-ID", clientId)
+                    .addHeader("Authorization", "Bearer $token")
+                    .post(body.toRequestBody("text/plain".toMediaType()))
+                    .build(),
+            ).execute()
+
+    /** False when there's no new token to try. */
+    @Synchronized
+    private fun renewAccessToken(rejected: String): Boolean {
+        if (accessToken != rejected) return true
+        accessToken = renewToken() ?: return false
+        return true
+    }
+
     private fun post(
         endpoint: String,
         body: String,
     ): List<Map<String, Any?>> {
-        val req =
-            Request
-                .Builder()
-                .url("$base/$endpoint")
-                .addHeader("Client-ID", clientId)
-                .addHeader("Authorization", "Bearer $accessToken")
-                .post(body.toRequestBody("text/plain".toMediaType()))
-                .build()
-        val response = client.newCall(req).execute()
+        val token = accessToken
+        var response = send(endpoint, body, token)
+        if (response.code == 401 && renewAccessToken(token)) {
+            response.close()
+            response = send(endpoint, body, accessToken)
+        }
         val code = response.code
         val resp = response.use { it.body?.string() ?: "[]" }
         when (code) {
@@ -439,7 +461,7 @@ data class IgdbTimeToBeat(
 
 object IgdbAuthService {
     private const val TOKEN_URL = "https://id.twitch.tv/oauth2/token"
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
 
     private fun tokenFile(context: Context) = File(context.filesDir, "igdb_token.json")
 

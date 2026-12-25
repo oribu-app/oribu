@@ -4,7 +4,6 @@ import app.oribu.model.ApiSearchResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
@@ -19,7 +18,7 @@ import java.util.Locale
 class HardcoverService(
     apiToken: String,
 ) {
-    private val client = OkHttpClient()
+    private val client = ApiHttp.client
     private val gson = Gson()
     private val endpoint = "https://api.hardcover.app/v1/graphql"
 
