@@ -12,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.oribu.service.ApiServices
+import app.oribu.service.CoverStore
 import app.oribu.service.MediaCacheService
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
@@ -24,6 +25,7 @@ class CacheUpdateWorker(
         try {
             ApiServices.init(applicationContext)
             MediaCacheService.updateAll()
+            CoverStore.sync()
             Result.success()
         } catch (e: CancellationException) {
             throw e

@@ -117,6 +117,7 @@ object MediaCacheService {
             syncAniListProgress(item, id)
         }
         notifyNewEpisode(id, NextEpisode.fromCache(current), NextEpisode.fromCache(newData))
+        DB.repo.getById(id)?.let { CoverStore.saveCoversOf(it) }
         return true
     }
 

@@ -13,6 +13,7 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
 ### Additions
 - A notification when a game, movie, manga or book you were waiting for is released.
 - A notification when a new episode of a series or anime you're watching airs.
+- The covers of your library stay on the device, so they show without internet.
 - About > Credits and licenses: every data provider Oribu uses (TMDB, IGDB,
   IsThereAnyDeal, SteamGridDB, Steam, RetroAchievements, AniList, Kitsu, MangaDex, MangaBaka,
   Google Books, Open Library, Hardcover) with its logo, the hobbies it covers and its attribution —
