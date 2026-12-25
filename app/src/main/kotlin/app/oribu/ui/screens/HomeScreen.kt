@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,12 +70,6 @@ private fun lastActive(
     items
         .filter { it.type in types && it.status in statuses }
         .maxByOrNull { it.addedDate ?: Date(0) }
-
-/** Clareia a cor de destaque em tema escuro para manter contraste legível sobre fundos tingidos com a mesma cor. */
-private fun readableAccent(
-    color: Color,
-    darkTheme: Boolean,
-): Color = if (darkTheme) lerp(color, Color.White, 0.35f) else color
 
 private val CardShape = RoundedCornerShape(12.dp)
 private val HeaderShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
@@ -222,7 +215,7 @@ private fun GamesCard(
             Text(stringResource(R.string.games_title), color = headerAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth()) {
-            PlatformColumn("Steam", steam, ColorSteam.copy(0.12f), readableAccent(Color(0xFF66C0F4), darkTheme), Modifier.weight(1f))
+            PlatformColumn("Steam", steam, ColorSteam.copy(0.12f), readableAccent(ColorSteamLight, darkTheme), Modifier.weight(1f))
             Box(Modifier.width(1.dp).fillMaxHeight().background(Color.Black.copy(0.15f)))
             PlatformColumn(
                 "Nintendo",

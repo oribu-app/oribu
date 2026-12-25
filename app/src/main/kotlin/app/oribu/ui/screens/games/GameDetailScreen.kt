@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
@@ -62,8 +63,11 @@ import app.oribu.ui.navigation.navigateToAnotacoes
 import app.oribu.ui.navigation.navigateToCoverPicker
 import app.oribu.ui.navigation.rememberAnotacoesResult
 import app.oribu.ui.navigation.rememberCoverPickerResult
+import app.oribu.ui.theme.AppThemeController
 import app.oribu.ui.theme.ColorJogo
+import app.oribu.ui.theme.ColorSteamLight
 import app.oribu.ui.theme.CoverThemedSurface
+import app.oribu.ui.theme.readableAccent
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -260,6 +264,9 @@ fun GameDetailScreen(
     val hltb = vm.hltbResult
     val console = mediaItem.console
     val platformColor = console?.color ?: ColorJogo
+    // Steam's own colour is too dark to be read on a dark background, even lightened.
+    val darkTheme = AppThemeController.darkMode
+    val accentColor = readableAccent(if (darkTheme && console?.isSteam == true) ColorSteamLight else platformColor, darkTheme)
 
     var showDelete by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -436,7 +443,7 @@ fun GameDetailScreen(
                                         Icons.Default.PlayArrow,
                                         MediaStatus.PLAYING.label,
                                         mediaItem.status == MediaStatus.PLAYING,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.PLAYING)
                                         showStatusMenu =
@@ -446,7 +453,7 @@ fun GameDetailScreen(
                                         Icons.Default.Replay,
                                         MediaStatus.REPLAYING.label,
                                         mediaItem.status == MediaStatus.REPLAYING,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.REPLAYING)
                                         showStatusMenu =
@@ -456,7 +463,7 @@ fun GameDetailScreen(
                                         Icons.Default.Queue,
                                         stringResource(R.string.games_tab_backlog),
                                         mediaItem.status == MediaStatus.QUEUED,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.QUEUED)
                                         showStatusMenu =
@@ -475,7 +482,7 @@ fun GameDetailScreen(
                                             if (mediaItem.status in
                                                 listOf(MediaStatus.FINISHED, MediaStatus.COMPLETED, MediaStatus.PLATINUM)
                                             ) {
-                                                Icon(Icons.Default.Check, null, tint = platformColor, modifier = Modifier.size(16.dp))
+                                                Icon(Icons.Default.Check, null, tint = accentColor, modifier = Modifier.size(16.dp))
                                             } else {
                                                 Icon(
                                                     Icons.Default.ChevronRight,
@@ -494,7 +501,7 @@ fun GameDetailScreen(
                                         Icons.Default.Close,
                                         MediaStatus.DROPPED.label,
                                         mediaItem.status == MediaStatus.DROPPED,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.DROPPED)
                                         showStatusMenu =
@@ -509,7 +516,7 @@ fun GameDetailScreen(
                                         Icons.Default.MenuBook,
                                         stringResource(R.string.game_detail_completed_story),
                                         mediaItem.status == MediaStatus.FINISHED,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.FINISHED)
                                         showCompletedMenu =
@@ -519,7 +526,7 @@ fun GameDetailScreen(
                                         Icons.Default.AutoAwesome,
                                         "Extras",
                                         mediaItem.status == MediaStatus.COMPLETED,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.COMPLETED)
                                         showCompletedMenu =
@@ -529,7 +536,7 @@ fun GameDetailScreen(
                                         Icons.Default.EmojiEvents,
                                         "100%",
                                         mediaItem.status == MediaStatus.PLATINUM,
-                                        platformColor,
+                                        accentColor,
                                     ) {
                                         vm.setStatus(MediaStatus.PLATINUM)
                                         showCompletedMenu =
@@ -619,13 +626,13 @@ fun GameDetailScreen(
                     // ── Sinopse ───────────────────────────────────────────────────
                     if (synopsis != null) {
                         item {
-                            Column(contentPad) { ExpandableSection(stringResource(R.string.label_synopsis), synopsis, platformColor) }
+                            Column(contentPad) { ExpandableSection(stringResource(R.string.label_synopsis), synopsis, accentColor) }
                         }
                     }
                     if (storyline != null) {
                         item {
                             Column(contentPad) {
-                                ExpandableSection(stringResource(R.string.game_detail_storyline), storyline, platformColor)
+                                ExpandableSection(stringResource(R.string.game_detail_storyline), storyline, accentColor)
                             }
                         }
                     }
@@ -713,7 +720,7 @@ fun GameDetailScreen(
                                 ) {
                                     platformsDisplay.forEach { platform ->
                                         val highlighted = platform == currentPlatformLabel
-                                        PlatformTag(platform, highlighted, platformColor)
+                                        PlatformTag(platform, highlighted, accentColor)
                                     }
                                 }
                                 Spacer(Modifier.height(24.dp))
@@ -795,7 +802,7 @@ fun GameDetailScreen(
                                     Icon(
                                         Icons.Default.Add,
                                         contentDescription = stringResource(R.string.game_detail_new_playthrough),
-                                        tint = platformColor,
+                                        tint = accentColor,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 }
@@ -812,7 +819,7 @@ fun GameDetailScreen(
                                     playthroughs.forEach { pt ->
                                         PlaythroughTile(
                                             playthrough = pt,
-                                            color = platformColor,
+                                            color = accentColor,
                                             onClick = {
                                                 editingPlaythrough = pt
                                                 showAddPlaythrough = true
@@ -839,10 +846,10 @@ fun GameDetailScreen(
                                 Row(verticalAlignment = Alignment.Bottom) {
                                     GameSectionTitle(stringResource(R.string.game_detail_estimated_duration))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("HowLongToBeat", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+                                    Text("IGDB", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                HltbCard(hltb, platformColor)
+                                HltbCard(hltb, accentColor)
                                 Spacer(Modifier.height(24.dp))
                             }
                         }
@@ -859,7 +866,7 @@ fun GameDetailScreen(
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    vm.itadDeals.sortedBy { it.price }.forEach { deal -> PriceDealTile(deal, platformColor) }
+                                    vm.itadDeals.sortedBy { it.price }.forEach { deal -> PriceDealTile(deal, accentColor) }
                                 }
                                 if (vm.priceHistory.size >= 2) {
                                     Spacer(Modifier.height(16.dp))
@@ -880,7 +887,7 @@ fun GameDetailScreen(
                                         }
                                     app.oribu.ui.components.LineChartCanvas(
                                         points = runningMinPoints,
-                                        lineColor = platformColor,
+                                        lineColor = accentColor,
                                         modifier = Modifier.fillMaxWidth().height(80.dp),
                                     )
                                     Spacer(Modifier.height(4.dp))
@@ -897,7 +904,7 @@ fun GameDetailScreen(
                                             ),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = platformColor,
+                                            color = accentColor,
                                         )
                                     }
                                 }
@@ -934,7 +941,7 @@ fun GameDetailScreen(
                                     unlocked = mediaItem.achievementsUnlocked ?: (cache?.get("achievementsUnlocked") as? Number)?.toInt(),
                                     total = mediaItem.totalAchievements ?: (cache?.get("totalAchievements") as? Number)?.toInt(),
                                     isPS = console?.isPlayStation == true,
-                                    color = platformColor,
+                                    color = accentColor,
                                 )
                                 if (!achievements.isNullOrEmpty()) {
                                     Spacer(Modifier.height(12.dp))
@@ -950,7 +957,7 @@ fun GameDetailScreen(
                                                 description = a["description"] as? String,
                                                 iconUrl = a["icon"] as? String,
                                                 achieved = a["achieved"] as? Boolean == true,
-                                                color = platformColor,
+                                                color = accentColor,
                                             )
                                         }
                                     }
@@ -962,7 +969,7 @@ fun GameDetailScreen(
                                             } else {
                                                 stringResource(R.string.game_detail_view_all_achievements, sorted.size)
                                             },
-                                            color = platformColor,
+                                            color = accentColor,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.clickable { showAllAchievements = !showAllAchievements },
@@ -1081,7 +1088,7 @@ fun GameDetailScreen(
                                         vm.setConsole(c)
                                         showConsoleMenu = false
                                     },
-                                    colors = RadioButtonDefaults.colors(selectedColor = platformColor),
+                                    colors = RadioButtonDefaults.colors(selectedColor = accentColor),
                                 )
                             },
                             modifier =
@@ -1100,7 +1107,7 @@ fun GameDetailScreen(
     if (showAddPlaythrough) {
         AddPlaythroughDialog(
             initial = editingPlaythrough,
-            color = platformColor,
+            color = accentColor,
             onDismiss = { showAddPlaythrough = false },
             onSave = {
                 vm.savePlaythrough(it)
@@ -1389,7 +1396,12 @@ private fun PlaythroughProgressBar(
             "$clamped%",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = if (fillWidth > 36.dp) Color.White else MaterialTheme.colorScheme.onSurface,
+            color =
+                when {
+                    fillWidth <= 36.dp -> MaterialTheme.colorScheme.onSurface
+                    color.luminance() > 0.4f -> Color.Black
+                    else -> Color.White
+                },
             modifier =
                 Modifier
                     .align(Alignment.CenterStart)

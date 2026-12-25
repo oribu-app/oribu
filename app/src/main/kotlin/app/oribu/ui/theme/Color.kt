@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import app.oribu.R
 
 // ── Cores de mídia ────────────────────────────────────────────────────────────
@@ -21,8 +22,15 @@ val ColorLivro: Color @Composable get() = themeAwareAccent(Color(0xFF388E3C))
 internal fun themeAwareAccent(fixed: Color): Color =
     if (AppThemeController.useThemeAccentColor) MaterialTheme.colorScheme.primary else fixed
 
+/** Clareia a cor de destaque em tema escuro para manter contraste legível sobre fundos tingidos com a mesma cor. */
+internal fun readableAccent(
+    color: Color,
+    darkTheme: Boolean,
+): Color = if (darkTheme) lerp(color, Color.White, 0.35f) else color
+
 // ── Plataformas ───────────────────────────────────────────────────────────────
 val ColorSteam = Color(0xFF1B2838)
+val ColorSteamLight = Color(0xFF66C0F4)
 val ColorPlayStation = Color(0xFF00439C)
 val ColorNintendo = Color(0xFFE4000F)
 val ColorXbox = Color(0xFF107C10)
