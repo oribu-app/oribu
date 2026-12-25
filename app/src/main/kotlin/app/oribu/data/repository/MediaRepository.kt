@@ -1,5 +1,6 @@
 ﻿package app.oribu.data.repository
 
+import app.oribu.data.db.DeletedItem
 import app.oribu.data.db.dao.BookQuoteDao
 import app.oribu.data.db.dao.GamePlaythroughDao
 import app.oribu.data.db.dao.MangaReviewDao
@@ -70,7 +71,10 @@ class MediaRepository(
         change: (MediaItem) -> MediaItem?,
     ): MediaItem? = itemDao.modify(id) { stored -> change(stored.toDomain())?.let { MediaItemEntity.fromDomain(it) } }?.toDomain()
 
-    suspend fun delete(id: Int) = itemDao.delete(id)
+    /** Returns what was deleted, for [undoDelete]. */
+    suspend fun delete(id: Int): DeletedItem? = itemDao.delete(id)
+
+    suspend fun undoDelete(deleted: DeletedItem) = itemDao.restore(deleted)
 
     suspend fun clearAll() {
         itemDao.deleteAll()
