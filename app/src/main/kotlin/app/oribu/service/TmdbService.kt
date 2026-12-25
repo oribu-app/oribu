@@ -136,12 +136,12 @@ class TmdbService(
     }
 
     fun getMovieDetails(tmdbId: Int): TmdbMovieDetails {
-        val url = "$base/movie/$tmdbId?language=$lang&append_to_response=credits,watch/providers,recommendations"
+        val url = "$base/movie/$tmdbId?language=$lang&append_to_response=credits,watch/providers,recommendations,translations"
         return TmdbMovieDetails.fromJson(get(url))
     }
 
     fun getSeriesDetails(tmdbId: Int): TmdbSeriesDetails {
-        val url = "$base/tv/$tmdbId?language=$lang&append_to_response=credits,watch/providers,recommendations"
+        val url = "$base/tv/$tmdbId?language=$lang&append_to_response=credits,watch/providers,recommendations,translations"
         return TmdbSeriesDetails.fromJson(get(url))
     }
 
@@ -487,7 +487,7 @@ data class TmdbMovieDetails(
             return TmdbMovieDetails(
                 id = (j["id"] as? Double)?.toInt() ?: 0,
                 title = j["title"] as? String ?: j["original_title"] as? String ?: "",
-                synopsis = j["overview"] as? String,
+                synopsis = overviewOf(j),
                 posterPath = j["poster_path"] as? String,
                 backdropPath = j["backdrop_path"] as? String,
                 releaseDate = date,
@@ -600,7 +600,7 @@ data class TmdbSeriesDetails(
             return TmdbSeriesDetails(
                 id = (j["id"] as? Double)?.toInt() ?: 0,
                 title = j["name"] as? String ?: j["original_name"] as? String ?: "",
-                synopsis = j["overview"] as? String,
+                synopsis = overviewOf(j),
                 posterPath = j["poster_path"] as? String,
                 backdropPath = j["backdrop_path"] as? String,
                 firstAirDate = first,
@@ -619,6 +619,14 @@ data class TmdbSeriesDetails(
             )
         }
     }
+}
+
+/** In English when TMDB has no synopsis in the app's language. */
+internal fun overviewOf(j: Map<String, Any?>): String? {
+    (j["overview"] as? String)?.takeIf { it.isNotBlank() }?.let { return it }
+    val translations = (j["translations"] as? Map<*, *>)?.get("translations") as? List<*>
+    val english = translations?.filterIsInstance<Map<*, *>>()?.firstOrNull { it["iso_639_1"] == "en" }
+    return ((english?.get("data") as? Map<*, *>)?.get("overview") as? String)?.takeIf { it.isNotBlank() }
 }
 
 /**

@@ -147,6 +147,7 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Movies and series without a synopsis in Portuguese show the English one.
 - Beta versions check for updates, and are offered both newer betas and the stable version.
 - A backup that couldn't be written completely is deleted instead of staying in the folder and
   pushing out a good one.
