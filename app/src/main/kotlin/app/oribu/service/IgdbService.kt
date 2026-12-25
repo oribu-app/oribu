@@ -11,6 +11,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 
 class IgdbService(
@@ -274,18 +276,7 @@ class IgdbService(
         val platforms =
             (r["platforms"] as? List<*>)?.filterIsInstance<Map<String, Any?>>()?.map { it["name"] as? String ?: "" } ?: emptyList()
         val releaseDate =
-            (r["first_release_date"] as? Double)?.toLong()?.let {
-                val dt = Date(it * 1000)
-                val cal =
-                    java.util.Calendar
-                        .getInstance()
-                        .also { c -> c.time = dt }
-                "%04d-%02d-%02d".format(
-                    cal.get(java.util.Calendar.YEAR),
-                    cal.get(java.util.Calendar.MONTH) + 1,
-                    cal.get(java.util.Calendar.DAY_OF_MONTH),
-                )
-            }
+            (r["first_release_date"] as? Double)?.toLong()?.let { igdbDay(it).toString() }
         return mapOf(
             "igdbId" to (r["id"] as? Double)?.toInt(),
             "coverUrl" to coverUrl,
@@ -388,7 +379,7 @@ class IgdbService(
             }
 
         val ts = r["first_release_date"] as? Double
-        val releaseDate = ts?.let { Date(it.toLong() * 1000) }
+        val releaseDate = ts?.let { igdbDate(it.toLong()) }
 
         val genres = (r["genres"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: emptyList()
         val genre = genres.mapNotNull { it["name"] as? String }.joinToString(", ").ifEmpty { null }
@@ -550,3 +541,11 @@ data class IgdbToken(
 ) {
     val isExpired get() = Date().after(Date(obtainedAt.time + (expiresIn - 300) * 1000L))
 }
+
+/** IGDB gives a day as its midnight in UTC, which west of it is still the day before. */
+internal fun igdbDay(seconds: Long): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(seconds, 86_400L))
+
+internal fun igdbDate(
+    seconds: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Date = Date.from(igdbDay(seconds).atStartOfDay(zone).toInstant())

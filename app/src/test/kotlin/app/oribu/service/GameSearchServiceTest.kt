@@ -59,7 +59,7 @@ class GameSearchServiceTest {
 
     @Test
     fun `only repeated titles get the year`() {
-        val newYear1994 = Date(757_382_400_000)
+        val newYear1994 = igdbDate(757_382_400)
         val results = listOf(game("Doom", "a").copy(releaseDate = newYear1994), game("DOOM", "b"), game("Doom II", "c"))
         assertEquals(listOf("Doom (1994)", "DOOM (2001)", "Doom II"), results.distinctTitles())
     }

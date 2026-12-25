@@ -3,7 +3,6 @@
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 data class ApiSearchResult(
     val externalId: String,
@@ -57,8 +56,7 @@ data class GameVideo(
 
 /** Titles for a results grid: the year is added only to tell apart results that share a title. */
 fun List<ApiSearchResult>.distinctTitles(): List<String> {
-    // Release dates are midnight UTC: in local time, January 1st may fall in the previous year.
-    val year = SimpleDateFormat("yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    val year = SimpleDateFormat("yyyy", Locale.US)
     val count = groupingBy { it.title.lowercase() }.eachCount()
     return map { result ->
         val date = result.releaseDate?.takeIf { count.getValue(result.title.lowercase()) > 1 }
