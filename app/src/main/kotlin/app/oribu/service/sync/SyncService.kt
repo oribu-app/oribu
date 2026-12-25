@@ -39,7 +39,7 @@ object SyncService {
         withContext(Dispatchers.IO) {
             val backupTaken = backupBeforeWriting(context)
             val items = DB.repo.getAll().filter { integration.covers(it) }
-            val synced = items.count { MediaCacheService.fetchAndPersist(it, forceSync = setOf(integration)) }
+            val synced = items.size - MediaCacheService.refresh(items, forceSync = setOf(integration))
             if (synced > 0) TrackingPreferences.markSynced(integration, System.currentTimeMillis())
             SyncResult(itemsSynced = synced, backupTaken = backupTaken)
         }

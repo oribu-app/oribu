@@ -975,14 +975,23 @@ object MediaCacheService {
     ): Int =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
-            val items = itemsToRefresh(DB.repo.getAll(), DB.cache.lastChecks(), now, everything)
+            refresh(itemsToRefresh(DB.repo.getAll(), DB.cache.lastChecks(), now, everything), onProgress = onProgress)
+        }
+
+    /** Refreshes [items] in order, asking for the games in batches. Returns how many couldn't be refreshed. */
+    suspend fun refresh(
+        items: List<MediaItem>,
+        forceSync: Set<TrackingIntegration> = emptySet(),
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Int =
+        withContext(Dispatchers.IO) {
             var failed = 0
             var done = 0
             items.chunked(IGDB_BATCH).forEach { batch ->
                 val igdbGames = fetchIgdbGames(batch)
                 batch.forEach { item ->
                     ensureActive()
-                    if (!fetchAndPersist(item, igdbGames = igdbGames)) failed++
+                    if (!fetchAndPersist(item, forceSync, igdbGames)) failed++
                     onProgress(++done, items.size)
                 }
             }

@@ -4,8 +4,10 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import app.oribu.data.db.DB
 import app.oribu.model.MediaItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.File
@@ -16,6 +18,9 @@ import java.util.concurrent.TimeUnit
 object CoverStore {
     private const val MAX_BYTES = 5L * 1024 * 1024
 
+    // A refresh of the whole library would otherwise start dozens of downloads at once.
+    private val scope = CoroutineScope(Dispatchers.IO.limitedParallelism(2))
+
     // Covers can be downloaded again, so they stay out of the device's backup.
     private lateinit var dir: File
 
@@ -25,10 +30,12 @@ object CoverStore {
 
     fun saved(url: String): File? = File(dir, fileName(url)).takeIf { it.isFile }
 
-    suspend fun saveCoversOf(item: MediaItem) =
-        withContext(Dispatchers.IO) {
-            coverUrls(item).forEach { url -> runCatching { save(url) } }
+    /** Doesn't make the caller wait: it may be a screen about to show the item. [sync] picks up what this misses. */
+    fun saveCoversOf(item: MediaItem) {
+        scope.launch {
+            runCatching { coverUrls(item).forEach { url -> runCatching { save(url) } } }
         }
+    }
 
     /** Downloads what's missing and deletes the covers nothing uses anymore. */
     suspend fun sync() =
