@@ -718,6 +718,8 @@
     <string name="manga_notification_cancelled">Publication cancelled — moved to Read</string>
     <string name="manga_notification_resumed">Resumed publication — moved to Reading</string>
     <string name="release_notification">Released — moved to the queue</string>
+    <string name="episode_notification">New episode: %1$d</string>
+    <string name="season_episode_notification">New episode: season %1$d, episode %2$d</string>
     <string name="notif_channel_releases">Releases</string>
     <string name="notif_update_downloading_title">Downloading update</string>
     <string name="notif_update_ready_title">Update ready</string>

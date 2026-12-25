@@ -133,6 +133,26 @@ class MediaCacheServiceLogicTest {
     }
 
     @Test
+    fun `a new episode is only news to who is waiting for it`() {
+        val premiere = NextEpisode(season = 3, number = 1, airDateMs = 0)
+        val later = NextEpisode(season = 3, number = 4, airDateMs = 0)
+        assertTrue(MediaCacheService.isWaitingFor(later, MediaStatus.WATCHING, emptyList()))
+        assertTrue(MediaCacheService.isWaitingFor(later, MediaStatus.WATCHING, listOf(3 to 1)))
+        assertTrue(MediaCacheService.isWaitingFor(premiere, MediaStatus.WATCHING, listOf(2 to 8)))
+        assertFalse(MediaCacheService.isWaitingFor(later, MediaStatus.WATCHING, listOf(2 to 8)))
+        assertFalse(MediaCacheService.isWaitingFor(later, MediaStatus.WATCHING, listOf(3 to 4)))
+        assertFalse(MediaCacheService.isWaitingFor(later, MediaStatus.HISTORY, emptyList()))
+    }
+
+    @Test
+    fun `the next episode is read back from the cache of a series and of an anime`() {
+        val saved = mapOf("season" to 2.0, "number" to 5.0, "airDateMs" to 9.0)
+        assertEquals(NextEpisode(2, 5, 9), NextEpisode.fromCache(mapOf("nextEpisode" to saved)))
+        assertEquals(NextEpisode(1, 5, 9), NextEpisode.fromCache(mapOf("nextEpisode" to 5.0, "nextEpisodeAiringAtMs" to 9.0)))
+        assertNull(NextEpisode.fromCache(mapOf("nextEpisode" to null)))
+    }
+
+    @Test
     fun `unknown tmdb status never triggers a transition`() {
         val result = MediaCacheService.determineSeriesStatusTransition(MediaStatus.WATCHING, "In Production", null)
         assertNull(result)

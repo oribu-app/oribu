@@ -429,7 +429,9 @@ data class NextEpisode(
         }
 
         fun fromCache(data: Map<String, Any?>?): NextEpisode? {
-            val saved = data?.get("nextEpisode") as? Map<*, *> ?: return null
+            val saved = data?.get("nextEpisode")
+            // Anime has no seasons.
+            if (saved !is Map<*, *>) return of(1, saved, data?.get("nextEpisodeAiringAtMs"))
             return of(saved["season"], saved["number"], saved["airDateMs"])
         }
 

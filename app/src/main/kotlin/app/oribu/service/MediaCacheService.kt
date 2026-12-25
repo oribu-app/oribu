@@ -109,6 +109,7 @@ object MediaCacheService {
         ) {
             syncAniListProgress(item, id)
         }
+        notifyNewEpisode(id, NextEpisode.fromCache(current), NextEpisode.fromCache(newData))
         return true
     }
 
@@ -998,6 +999,36 @@ object MediaCacheService {
                 withSeriesStatus(current, tmdbStatus, allWatched, next, aired)
             }
         if (changed != null && released) NotificationHelper.notifyRelease(id, changed.title)
+    }
+
+    private suspend fun notifyNewEpisode(
+        id: Int,
+        expected: NextEpisode?,
+        next: NextEpisode?,
+    ) {
+        if (expected == null || !hasAired(expected, next, System.currentTimeMillis())) return
+        val item = DB.repo.getById(id) ?: return
+        val isAnime = item.type == MediaType.ANIME
+        val watched =
+            if (isAnime) {
+                (1..(item.currentProgress ?: 0)).map { 1 to it }
+            } else {
+                DB.repo.episodesBySeries(id).map { it.season to it.episode }
+            }
+        if (!isWaitingFor(expected, item.status, watched)) return
+        NotificationHelper.notifyNewEpisode(id, item.title, expected.season.takeUnless { isAnime }, expected.number)
+    }
+
+    /** Someone still seasons behind isn't waiting for it, and someone who never marks episodes may be. */
+    internal fun isWaitingFor(
+        episode: NextEpisode,
+        status: MediaStatus,
+        watched: List<Pair<Int, Int>>,
+    ): Boolean {
+        if (status != MediaStatus.WATCHING && status != MediaStatus.REWATCHING) return false
+        if (episode.season to episode.number in watched) return false
+        val lastSeason = watched.maxOfOrNull { it.first } ?: return true
+        return lastSeason == episode.season || (episode.number == 1 && lastSeason == episode.season - 1)
     }
 
     private val waitingStatuses = setOf(MediaStatus.WAITING_RELEASE, MediaStatus.WAITING_EPISODES)

@@ -65,6 +65,22 @@ object NotificationHelper {
         notifyItem(RELEASE_CHANNEL_ID, itemId, title, appContext.getString(R.string.release_notification))
     }
 
+    fun notifyNewEpisode(
+        itemId: Int,
+        title: String,
+        season: Int?,
+        episode: Int,
+    ) {
+        if (!::appContext.isInitialized) return
+        val message =
+            if (season == null) {
+                appContext.getString(R.string.episode_notification, episode)
+            } else {
+                appContext.getString(R.string.season_episode_notification, season, episode)
+            }
+        notifyItem(RELEASE_CHANNEL_ID, itemId, title, message)
+    }
+
     private fun notifyItem(
         channelId: String,
         itemId: Int,
