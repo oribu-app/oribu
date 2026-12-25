@@ -2,5 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="datastore/api_key_prefs.preferences_pb" />
+        <exclude domain="file" path="igdb_token.json" />
     </cloud-backup>
 </data-extraction-rules>
