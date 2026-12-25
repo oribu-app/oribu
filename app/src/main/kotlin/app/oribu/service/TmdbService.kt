@@ -1,6 +1,8 @@
 ﻿package app.oribu.service
 
 import app.oribu.model.ApiSearchResult
+import app.oribu.model.MediaType
+import app.oribu.model.TypedResult
 import app.oribu.ui.locale.isPortugueseLocale
 import app.oribu.ui.locale.tmdbLocale
 import com.google.gson.Gson
@@ -124,6 +126,14 @@ class TmdbService(
     }
 
     // ── Details ───────────────────────────────────────────────────────────────
+
+    fun findByImdbId(imdbId: String): TypedResult? {
+        val found = get("$base/find/${enc(imdbId)}?external_source=imdb_id&language=$lang")
+
+        fun first(key: String) = (found[key] as? List<*>)?.filterIsInstance<Map<String, Any?>>()?.firstOrNull()
+        return first("movie_results")?.let { TypedResult(MediaType.MOVIE, mapMovie(it)) }
+            ?: first("tv_results")?.let { TypedResult(MediaType.SERIES, mapSeries(it)) }
+    }
 
     fun getMovieDetails(tmdbId: Int): TmdbMovieDetails {
         val url = "$base/movie/$tmdbId?language=$lang&append_to_response=credits,watch/providers,recommendations"

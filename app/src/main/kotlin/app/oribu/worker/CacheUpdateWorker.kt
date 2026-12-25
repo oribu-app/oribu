@@ -5,7 +5,9 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -48,6 +50,15 @@ class CacheUpdateWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 request,
             )
+        }
+
+        /** Fetches the details of what was just imported; the items never fetched go first. */
+        fun runNow(context: Context) {
+            val request =
+                OneTimeWorkRequestBuilder<CacheUpdateWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build()
+            WorkManager.getInstance(context).enqueueUniqueWork("cache_update_now", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun cancel(context: Context) {

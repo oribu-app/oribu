@@ -60,6 +60,8 @@ data class SteamGame(
     val appId: Int,
     val name: String,
     val playedMinutes: Int,
+    /** Played in the last two weeks. */
+    val recentMinutes: Int,
     val iconUrl: String?,
 ) {
     companion object {
@@ -68,6 +70,7 @@ data class SteamGame(
                 appId = (j["appid"] as? Double)?.toInt() ?: 0,
                 name = j["name"] as? String ?: "",
                 playedMinutes = (j["playtime_forever"] as? Double)?.toInt() ?: 0,
+                recentMinutes = (j["playtime_2weeks"] as? Double)?.toInt() ?: 0,
                 iconUrl =
                     (j["img_icon_url"] as? String)?.let {
                         val id = (j["appid"] as? Double)?.toInt() ?: 0

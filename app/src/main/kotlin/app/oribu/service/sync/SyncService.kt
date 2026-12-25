@@ -22,20 +22,22 @@ data class SyncResult(
  * automatic sync is off. Merging follows [SyncMerge]: nothing local is ever moved back.
  */
 object SyncService {
+    /** False when no backup folder is set. Any other failure must stop what comes next. */
+    suspend fun backupBeforeWriting(context: Context): Boolean =
+        try {
+            BackupService.backupToFolder(context, BackupKind.PRE_SYNC)
+            true
+        } catch (e: BackupException) {
+            if (e.reason != BackupErrorReason.NO_FOLDER) throw e
+            false
+        }
+
     suspend fun syncNow(
         context: Context,
         integration: TrackingIntegration,
     ): SyncResult =
         withContext(Dispatchers.IO) {
-            val backupTaken =
-                try {
-                    BackupService.backupToFolder(context, BackupKind.PRE_SYNC)
-                    true
-                } catch (e: BackupException) {
-                    // Without a folder there's nowhere to write; any other failure must stop the sync.
-                    if (e.reason != BackupErrorReason.NO_FOLDER) throw e
-                    false
-                }
+            val backupTaken = backupBeforeWriting(context)
             val items = DB.repo.getAll().filter { integration.covers(it) }
             val synced = items.count { MediaCacheService.fetchAndPersist(it, forceSync = setOf(integration)) }
             if (synced > 0) TrackingPreferences.markSynced(integration, System.currentTimeMillis())

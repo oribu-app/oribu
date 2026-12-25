@@ -99,21 +99,6 @@ class GameSearchService(
         }
     }
 
-    private fun entityToResult(entity: GameCacheEntity): ApiSearchResult {
-        val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val releaseDate = entity.releaseDate?.let { runCatching { dateFmt.parse(it) }.getOrNull() }
-
-        return ApiSearchResult(
-            externalId = entity.igdbId?.toString() ?: ApiSearchResult.bundledGameId(entity.name),
-            title = entity.name,
-            coverUrl = entity.coverUrl,
-            synopsis = entity.deck ?: entity.summary,
-            releaseDate = releaseDate,
-            platforms = platformNames(entity.platforms),
-            apiSource = if (entity.igdbId != null) "igdb" else "wikidata",
-        )
-    }
-
     /** Called by the ViewModel when a game is added — enriches the local cache with IGDB data. */
     suspend fun enrichWithIgdb(name: String) {
         val igdbService = igdb ?: return
@@ -162,6 +147,21 @@ class GameSearchService(
                 49 to "Xbox One",
                 169 to "Series X/S",
             )
+
+        fun entityToResult(entity: GameCacheEntity): ApiSearchResult {
+            val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val releaseDate = entity.releaseDate?.let { runCatching { dateFmt.parse(it) }.getOrNull() }
+
+            return ApiSearchResult(
+                externalId = entity.igdbId?.toString() ?: ApiSearchResult.bundledGameId(entity.name),
+                title = entity.name,
+                coverUrl = entity.coverUrl,
+                synopsis = entity.deck ?: entity.summary,
+                releaseDate = releaseDate,
+                platforms = platformNames(entity.platforms),
+                apiSource = if (entity.igdbId != null) "igdb" else "wikidata",
+            )
+        }
 
         /** Names of the pipe-separated IGDB platform ids the bundled catalog stores. */
         fun platformNames(ids: String?): List<String>? =

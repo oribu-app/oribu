@@ -31,6 +31,9 @@ interface MediaItemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: MediaItemEntity): Long
 
+    @Insert
+    suspend fun insertAll(entities: List<MediaItemEntity>)
+
     @Update
     suspend fun update(entity: MediaItemEntity)
 

@@ -1,6 +1,8 @@
 ﻿package app.oribu.service
 
 import app.oribu.model.ApiSearchResult
+import app.oribu.model.MediaType
+import app.oribu.model.TypedResult
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,6 +54,38 @@ class AniListService(
         val page = (query(gql, mapOf("search" to q))["Page"] as? Map<*, *>) ?: return emptyList()
         val media = (page["media"] as? List<*>)?.filterIsInstance<Map<String, Any?>>() ?: return emptyList()
         return media.map { mapItem(it) }
+    }
+
+    /** By MyAnimeList id, 50 at most. [type] is ANIME or MANGA: each has its own ids. */
+    fun findByMalIds(
+        malIds: List<String>,
+        type: String,
+    ): Map<String, TypedResult> {
+        val gql = """
+            query (${'$'}ids: [Int], ${'$'}type: MediaType) {
+              Page(perPage: 50) {
+                media(idMal_in: ${'$'}ids, type: ${'$'}type) {
+                  id idMal countryOfOrigin title { romaji english native }
+                  coverImage { large }
+                  startDate { year month day }
+                  genres chapters episodes
+                }
+              }
+            }
+        """
+        val page = query(gql, mapOf("ids" to malIds.mapNotNull { it.toIntOrNull() }, "type" to type))["Page"] as? Map<*, *>
+        val media = (page?.get("media") as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+        return media
+            .mapNotNull { item ->
+                val malId = (item["idMal"] as? Double)?.toInt()?.toString() ?: return@mapNotNull null
+                val mediaType =
+                    when {
+                        type == "ANIME" -> MediaType.ANIME
+                        item["countryOfOrigin"] == "JP" -> MediaType.MANGA
+                        else -> MediaType.WEBTOON
+                    }
+                malId to TypedResult(mediaType, mapItem(item))
+            }.toMap()
     }
 
     /**

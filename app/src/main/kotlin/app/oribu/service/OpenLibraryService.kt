@@ -37,6 +37,22 @@ class OpenLibraryService {
             ?.mapNotNull { mapBook(it) } ?: emptyList()
     }
 
+    /** By ISBN-13, in a single request. */
+    fun findByIsbns(isbns: List<String>): Map<String, ApiSearchResult> {
+        val q = URLEncoder.encode("isbn:(${isbns.joinToString(" OR ")})", "UTF-8")
+        val url =
+            "$base/search.json?q=$q&limit=100&fields=key,title,author_name,cover_i," +
+                "first_publish_year,subject,number_of_pages_median,isbn"
+        val docs = (get(url)["docs"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+        return isbns
+            .mapNotNull { isbn ->
+                docs
+                    .firstOrNull { doc -> (doc["isbn"] as? List<*>)?.contains(isbn) == true }
+                    ?.let { mapBook(it) }
+                    ?.let { isbn to it }
+            }.toMap()
+    }
+
     fun getDetails(workKey: String): Map<String, Any?>? {
         var id = workKey.removePrefix("/works/")
         var work = get("$base/works/$id.json")

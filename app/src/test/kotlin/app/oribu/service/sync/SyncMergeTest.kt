@@ -28,6 +28,7 @@ class SyncMergeTest {
         assertNull(SyncMerge.mergeStatus(MediaStatus.READING, MediaStatus.QUEUED))
         assertNull(SyncMerge.mergeStatus(MediaStatus.PLATINUM, MediaStatus.FINISHED))
         assertNull(SyncMerge.mergeStatus(MediaStatus.WATCHING, MediaStatus.WATCHING))
+        assertNull(SyncMerge.mergeStatus(MediaStatus.REREADING, MediaStatus.READ))
     }
 
     @Test

@@ -219,6 +219,22 @@ class IgdbService(
         return mapGame(game)?.copy(gameExtras = gameExtras(game)) ?: ApiSearchResult(externalId = igdbId.toString(), title = "")
     }
 
+    /** Leaves out the app ids IGDB links to more than one game. */
+    fun findBySteamIds(appIds: List<String>): Map<String, ApiSearchResult> {
+        val uids = appIds.joinToString(",") { "\"$it\"" }
+        val gameFields = baseFields.split(", ").joinToString(", ") { "game.$it" }
+        val body = "fields uid, $gameFields; where external_game_source = 1 & uid = ($uids); limit 500;"
+        return post("external_games", body)
+            .groupBy { it["uid"] as? String ?: "" }
+            .mapNotNull { (uid, links) ->
+                links
+                    .mapNotNull { link -> (link["game"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.let(::mapGame) }
+                    .distinctBy { it.externalId }
+                    .singleOrNull()
+                    ?.let { uid to it }
+            }.toMap()
+    }
+
     /** DLCs, expansões e jogos similares (recomendações), numa única chamada via campos aninhados. */
     fun getRelatedGames(igdbId: Int): IgdbRelatedGames {
         val body =

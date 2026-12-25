@@ -49,6 +49,9 @@ class MediaRepository(
 
     suspend fun save(item: MediaItem): Int = itemDao.insert(MediaItemEntity.fromDomain(item)).toInt()
 
+    /** All of them or, on a failure, none. */
+    suspend fun saveAll(items: List<MediaItem>) = itemDao.insertAll(items.map { MediaItemEntity.fromDomain(it) })
+
     /** Saves an edit made by the user, recording the activity when it moves the item. */
     suspend fun update(item: MediaItem) {
         val id = item.id ?: return

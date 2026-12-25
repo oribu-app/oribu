@@ -19,6 +19,9 @@ interface GameCacheDao {
     @Query("SELECT * FROM game_cache WHERE igdb_id = :igdbId LIMIT 1")
     suspend fun getByIgdbId(igdbId: Int): GameCacheEntity?
 
+    @Query("SELECT * FROM game_cache WHERE steam_app_id IN (:appIds)")
+    suspend fun getBySteamAppIds(appIds: List<Int>): List<GameCacheEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(entity: GameCacheEntity)
 

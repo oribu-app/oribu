@@ -86,6 +86,12 @@ class GoogleBooksService(
 
     fun searchByPublisher(publisher: String) = searchBooks(publisher, "inpublisher")
 
+    fun findByIsbn(isbn13: String): ApiSearchResult? {
+        val key = if (!apiKey.isNullOrEmpty()) "&key=$apiKey" else ""
+        val items = (get("$base/volumes?q=isbn:$isbn13$key")["items"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
+        return items.firstNotNullOfOrNull { item -> mapBook(item)?.takeIf { it.isbn == isbn13 } }
+    }
+
     fun getDetails(volumeId: String): Map<String, Any?>? {
         val key = if (!apiKey.isNullOrEmpty()) "?key=$apiKey" else ""
         return get("$base/volumes/$volumeId$key").ifEmpty { null }

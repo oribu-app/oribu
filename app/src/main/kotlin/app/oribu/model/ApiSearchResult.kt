@@ -40,6 +40,12 @@ data class ApiSearchResult(
     }
 }
 
+/** A result of a lookup that also finds out what kind of work it is. */
+data class TypedResult(
+    val type: MediaType,
+    val result: ApiSearchResult,
+)
+
 /** What only the game details screen shows. */
 data class GameExtras(
     val storyline: String?,

@@ -39,12 +39,13 @@ object SyncMerge {
             MediaStatus.QUEUED, MediaStatus.WAITING_RELEASE -> 0
 
             MediaStatus.PLAYING, MediaStatus.WATCHING, MediaStatus.READING,
-            MediaStatus.REPLAYING, MediaStatus.REWATCHING, MediaStatus.REREADING,
             MediaStatus.ON_HOLD, MediaStatus.DROPPED, MediaStatus.WAITING_EPISODES,
             -> 1
 
             MediaStatus.FINISHED, MediaStatus.WATCHED, MediaStatus.READ,
             MediaStatus.HISTORY, MediaStatus.CONCLUDED,
+            // Already finished once.
+            MediaStatus.REPLAYING, MediaStatus.REWATCHING, MediaStatus.REREADING,
             -> 2
 
             MediaStatus.COMPLETED, MediaStatus.PLATINUM -> 3
