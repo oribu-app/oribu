@@ -986,25 +986,47 @@ object MediaCacheService {
         data: Map<String, Any?>,
     ) {
         val tmdbStatus = data["tmdbStatus"] as? String ?: return
+        val allWatched = allEpisodesWatched(data, DB.repo.episodesBySeries(id).map { it.season to it.episode })
         DB.repo.modify(id) { current ->
-            determineSeriesStatusTransition(current.status, tmdbStatus)?.let { current.copy(status = it) }
+            determineSeriesStatusTransition(current.status, tmdbStatus, allWatched)?.let { current.copy(status = it) }
+        }
+    }
+
+    /** Null when no episode was marked: the user may have watched them all without marking. */
+    internal fun allEpisodesWatched(
+        data: Map<String, Any?>,
+        watched: List<Pair<Int, Int>>,
+    ): Boolean? {
+        if (watched.isEmpty()) return null
+        val seasons = (data["seasons"] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
+        if (seasons.isEmpty()) return null
+        val watchedBySeason = watched.distinct().groupingBy { it.first }.eachCount()
+        return seasons.all { season ->
+            val number = (season["number"] as? Number)?.toInt()
+            val episodes = (season["episodes"] as? Number)?.toInt() ?: 0
+            (watchedBySeason[number] ?: 0) >= episodes
         }
     }
 
     /**
-     * Decide se uma série deve mudar de status dado o status atual (TMDB "Ended"/"Canceled"/
-     * "Cancelled" → Histórico; "Returning Series" a partir de Histórico → Aguardando Lançamento).
-     * Retorna null quando não há transição (mantém o status atual). Função pura — sem I/O —
-     * para ser testável sem depender do banco.
+     * Status a series should move to, or null to keep the current one. The end of the series is not
+     * the end of the user's watch: Watching only moves to History once every episode is marked, and
+     * a rewatch never moves, since its episodes were already marked the first time.
      */
     internal fun determineSeriesStatusTransition(
         currentStatus: MediaStatus,
         tmdbStatus: String,
+        allWatched: Boolean?,
     ): MediaStatus? =
         when {
-            tmdbStatus in listOf("Ended", "Canceled", "Cancelled") &&
-                currentStatus !in listOf(MediaStatus.HISTORY, MediaStatus.QUEUED, MediaStatus.DROPPED) -> {
-                MediaStatus.HISTORY
+            tmdbStatus in listOf("Ended", "Canceled", "Cancelled") -> {
+                val finished =
+                    when (currentStatus) {
+                        MediaStatus.WATCHING -> allWatched == true
+                        MediaStatus.WAITING_EPISODES, MediaStatus.WAITING_RELEASE -> allWatched != false
+                        else -> false
+                    }
+                MediaStatus.HISTORY.takeIf { finished }
             }
 
             tmdbStatus == "Returning Series" && currentStatus == MediaStatus.HISTORY -> {
