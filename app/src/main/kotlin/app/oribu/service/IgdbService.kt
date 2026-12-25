@@ -246,7 +246,7 @@ class IgdbService(
     }
 
     fun getTimeToBeat(igdbId: Int): IgdbTimeToBeat? {
-        val body = "where game = $igdbId; fields hastily, normally, completely; limit 1;"
+        val body = "where game_id = $igdbId; fields hastily, normally, completely; limit 1;"
         val results = post("game_time_to_beats", body)
         if (results.isEmpty()) return null
         val r = results.first()
@@ -451,6 +451,7 @@ data class IgdbRelatedGames(
     val recommendations: List<IgdbRelatedGame>,
 )
 
+/** Average seconds to finish a game: only its story, with some extras, or everything. */
 data class IgdbTimeToBeat(
     val hastily: Int? = null,
     val normally: Int? = null,

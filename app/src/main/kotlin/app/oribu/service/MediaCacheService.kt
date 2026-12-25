@@ -333,12 +333,17 @@ object MediaCacheService {
 
         // 1. Get IGDB details by ID (works for apiSource="igdb" and legacy items)
         val catalog = ApiSearchResult.bundledGameTitle(item.externalId)?.let { DB.games.getByName(it) }
-        val externalIdInt = item.externalId?.toIntOrNull() ?: catalog?.igdbId
+        // Old items may still have a Giant Bomb id, which on IGDB belongs to another game.
+        val igdbId = (item.externalId?.toIntOrNull() ?: catalog?.igdbId)?.takeIf { item.apiSource != "giant_bomb" }
+        val saved = item.id?.let { DB.cache.load(it) }
+        // Without IGDB, what's left to look up is the name, which may bring another game.
+        val keepSaved = igdbId != null && saved != null && !ApiServices.igdbAvailable
+        if (keepSaved) result.putAll(saved.orEmpty())
         val igdbResult =
-            if (ApiServices.igdbAvailable && externalIdInt != null && item.apiSource != "giant_bomb") {
+            if (ApiServices.igdbAvailable && igdbId != null) {
                 withContext(Dispatchers.IO) {
-                    runCatching { ApiServices.igdb.getGameDetails(externalIdInt) }.getOrNull()
-                }
+                    runCatching { ApiServices.igdb.getGameDetails(igdbId) }
+                }.getOrElse { return null }
             } else {
                 null
             }
@@ -364,7 +369,7 @@ object MediaCacheService {
         }
 
         // The catalog already looked for this game on IGDB: a lookup by name would find another one.
-        val missingFromIgdb = catalog != null && externalIdInt == null
+        val missingFromIgdb = catalog != null && igdbId == null
         if (missingFromIgdb) {
             val store =
                 catalog.steamAppId?.let { appId ->
@@ -388,7 +393,7 @@ object MediaCacheService {
         // This is the equivalent of Flutter's enriquecerComIgdb(titulo)
         // Only without a result by id: a name may belong to several games.
         val gameCacheSvc = ApiServices.gameCache
-        if (igdbResult == null && !missingFromIgdb && gameCacheSvc != null) {
+        if (igdbResult == null && !missingFromIgdb && !keepSaved && gameCacheSvc != null) {
             val gc =
                 withContext(Dispatchers.IO) {
                     gameCacheSvc.enrichWithIgdb(item.title)
@@ -466,16 +471,30 @@ object MediaCacheService {
         if (result.isEmpty()) return null
 
         // 3b. DLCs, expansões e recomendações (jogos similares)
-        if (ApiServices.igdbAvailable && externalIdInt != null) {
-            withContext(Dispatchers.IO) {
-                runCatching { ApiServices.igdb.getRelatedGames(externalIdInt) }.getOrNull()
-            }?.let { related ->
+        if (ApiServices.igdbAvailable && igdbId != null) {
+            val related =
+                withContext(Dispatchers.IO) {
+                    runCatching { ApiServices.igdb.getRelatedGames(igdbId) }.getOrNull()
+                }
+            if (related == null) {
+                RELATED_GAME_KEYS.forEach { key -> saved?.get(key)?.let { result[key] = it } }
+            } else {
                 fun toMaps(list: List<app.oribu.service.IgdbRelatedGame>) =
                     list.map { mapOf("igdbId" to it.igdbId, "title" to it.title, "coverUrl" to it.coverUrl) }
                 if (related.dlcs.isNotEmpty()) result["dlcs"] = toMaps(related.dlcs)
                 if (related.expansions.isNotEmpty()) result["expansions"] = toMaps(related.expansions)
                 if (related.recommendations.isNotEmpty()) result["recommendations"] = toMaps(related.recommendations)
             }
+        }
+
+        if (ApiServices.igdbAvailable && igdbId != null) {
+            withContext(Dispatchers.IO) {
+                runCatching { ApiServices.igdb.getTimeToBeat(igdbId) }
+            }.onSuccess { time ->
+                time?.takeIf { it.hasData }?.let {
+                    result["timeToBeat"] = mapOf("hastily" to it.hastily, "normally" to it.normally, "completely" to it.completely)
+                }
+            }.onFailure { saved?.get("timeToBeat")?.let { result["timeToBeat"] = it } }
         }
 
         // 4. Steam achievements
@@ -982,6 +1001,15 @@ object MediaCacheService {
 
     /** Compara o cache local com os dados recém-buscados. Função pura, extraída para teste. */
     private val SYNCED_ACHIEVEMENT_KEYS = listOf("achievements", "totalAchievements", "achievementsUnlocked")
+
+    private val RELATED_GAME_KEYS = listOf("dlcs", "expansions", "recommendations")
+
+    fun timeToBeat(cache: Map<String, Any?>?): IgdbTimeToBeat? {
+        val saved = cache?.get("timeToBeat") as? Map<*, *> ?: return null
+
+        fun seconds(key: String) = (saved[key] as? Number)?.toInt()?.takeIf { it > 0 }
+        return IgdbTimeToBeat(seconds("hastily"), seconds("normally"), seconds("completely")).takeIf { it.hasData }
+    }
 
     internal fun hasCacheChanged(
         current: Map<String, Any?>?,

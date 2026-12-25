@@ -23,7 +23,6 @@ object ApiServices {
     private var _bookSearch: BookSearchService? = null
     private var _steam: SteamService? = null
     private var _psn: PsnService? = null
-    private var _hltb: HltbService? = null
     val steamStore by lazy { SteamStoreService() }
     private var _itad: ItadService? = null
     private var _steamGridDb: SteamGridDbService? = null
@@ -127,9 +126,6 @@ object ApiServices {
                     null
                 }
 
-            // HLTB
-            runCatching { _hltb = HltbService() }
-
             // GameCacheService + GameSearch
             runCatching {
                 _gameCache =
@@ -210,7 +206,6 @@ object ApiServices {
     val gameCache get() = _gameCache
     val steam get() = _steam ?: error("Steam not configured")
     val psn get() = _psn
-    val hltb get() = _hltb!!
     val itad get() = _itad
     val steamGridDb get() = _steamGridDb ?: error("SteamGridDB not configured")
     val retroAchievements get() = _retroAchievements ?: error("RetroAchievements not configured")
@@ -221,7 +216,6 @@ object ApiServices {
     val igdbAuthFailed get() = _igdbAuthFailed
     val steamAvailable get() = _steam != null
     val psnAvailable get() = _psn != null
-    val hltbAvailable get() = _hltb != null
     val itadAvailable get() = _itad != null
     val steamGridDbAvailable get() = _steamGridDb != null
     val retroAchievementsAvailable get() = _retroAchievements != null

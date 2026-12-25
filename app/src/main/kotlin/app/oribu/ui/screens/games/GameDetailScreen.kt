@@ -50,7 +50,7 @@ import app.oribu.model.MediaItem
 import app.oribu.model.MediaStatus
 import app.oribu.model.label
 import app.oribu.service.ApiServices
-import app.oribu.service.HltbResult
+import app.oribu.service.IgdbTimeToBeat
 import app.oribu.service.ItadDeal
 import app.oribu.service.ItadPricePoint
 import app.oribu.service.MediaCacheService
@@ -79,7 +79,6 @@ class GameDetailViewModel : ViewModel() {
     var mediaItem by mutableStateOf<MediaItem?>(null)
     var cache by mutableStateOf<Map<String, Any?>?>(null)
     var loadingCache by mutableStateOf(true)
-    var hltbResult by mutableStateOf<HltbResult?>(null)
     var itadDeals by mutableStateOf<List<ItadDeal>>(emptyList())
     var priceHistory by mutableStateOf<List<ItadPricePoint>>(emptyList())
     private var initialized = false
@@ -100,11 +99,6 @@ class GameDetailViewModel : ViewModel() {
                 val updated = MediaCacheService.load(initial)
                 cache = updated
                 loadPrices(initial)
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            if (ApiServices.hltbAvailable) {
-                hltbResult = runCatching { ApiServices.hltb.search(initial.title).firstOrNull() }.getOrNull()
             }
         }
     }
@@ -262,7 +256,7 @@ fun GameDetailScreen(
 
     val mediaItem = vm.mediaItem ?: initialItem
     val cache = vm.cache
-    val hltb = vm.hltbResult
+    val timeToBeat = MediaCacheService.timeToBeat(cache)
     val console = mediaItem.console
     val platformColor = console?.color ?: ColorJogo
     // Steam's own colour is too dark to be read on a dark background, even lightened.
@@ -838,10 +832,8 @@ fun GameDetailScreen(
                         AnotacoesSection(mediaItem.personalNotes) { navController.navigateToAnotacoes(mediaItem) }
                     }
 
-                    // ── Duração estimada (HLTB) ───────────────────────────────────
-                    if (hltb != null &&
-                        (hltb.mainStorySeconds != null || hltb.mainExtraSeconds != null || hltb.completionistSeconds != null)
-                    ) {
+                    // ── Duração estimada (IGDB) ───────────────────────────────────
+                    if (timeToBeat != null) {
                         item {
                             Column(contentPad) {
                                 Row(verticalAlignment = Alignment.Bottom) {
@@ -850,7 +842,7 @@ fun GameDetailScreen(
                                     Text("IGDB", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                HltbCard(hltb, accentColor)
+                                TimeToBeatCard(timeToBeat, accentColor)
                                 Spacer(Modifier.height(24.dp))
                             }
                         }
@@ -1578,8 +1570,8 @@ private fun PriceDealTile(
 }
 
 @Composable
-private fun HltbCard(
-    hltb: HltbResult,
+private fun TimeToBeatCard(
+    time: IgdbTimeToBeat,
     color: Color,
 ) {
     fun fmtHrs(s: Int?): String {
@@ -1603,15 +1595,15 @@ private fun HltbCard(
         }
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HltbRow(storyColor, "Story", fmtHrs(hltb.mainStorySeconds))
-            HltbRow(extraColor, "Extra", fmtHrs(hltb.mainExtraSeconds))
-            HltbRow(completeColor, "Complete", fmtHrs(hltb.completionistSeconds))
+            TimeToBeatRow(storyColor, "Story", fmtHrs(time.hastily))
+            TimeToBeatRow(extraColor, "Extra", fmtHrs(time.normally))
+            TimeToBeatRow(completeColor, "Complete", fmtHrs(time.completely))
         }
     }
 }
 
 @Composable
-private fun HltbRow(
+private fun TimeToBeatRow(
     dotColor: Color,
     label: String,
     value: String,

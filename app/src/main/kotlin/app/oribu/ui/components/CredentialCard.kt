@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,7 +59,6 @@ enum class ServiceLogo(
     TMDB(R.drawable.ic_service_tmdb, Color(0xFF0D253F)),
     IGDB(R.drawable.ic_service_igdb, Color(0xFF9147FF)),
     WIKIDATA(null, Color(0xFF006699), Icons.Default.Storage),
-    HLTB(null, Color(0xFF2A3F5F), Icons.Default.Timer),
     STEAMGRIDDB(R.drawable.ic_service_steamgriddb, Color.White),
     ITAD(null, Color(0xFF046EB4)),
     GOOGLE_BOOKS(R.drawable.ic_service_google_books, Color.White),
