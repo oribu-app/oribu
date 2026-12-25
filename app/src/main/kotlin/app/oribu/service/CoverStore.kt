@@ -33,7 +33,7 @@ object CoverStore {
     /** Downloads what's missing and deletes the covers nothing uses anymore. */
     suspend fun sync() =
         withContext(Dispatchers.IO) {
-            val urls = DB.repo.getAll().flatMap { coverUrls(it) }.toSet()
+            val urls = buildSet { DB.repo.getAll().forEach { addAll(coverUrls(it)) } }
             urls.forEach { url ->
                 ensureActive()
                 runCatching { save(url) }
