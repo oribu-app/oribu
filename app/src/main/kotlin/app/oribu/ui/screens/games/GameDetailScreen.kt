@@ -284,6 +284,7 @@ fun GameDetailScreen(
             ?: mediaItem.coverUrl
     val synopsis = cache?.get("synopsis") as? String
     val storyline = cache?.get("storyline") as? String
+    val wikipediaUrl = cache?.get("wikipediaUrl") as? String
     val themes = cache?.get("themes") as? String
     val gameModes = cache?.get("gameModes") as? String
     val screenshots = (cache?.get("screenshots") as? List<*>)?.filterIsInstance<String>().orEmpty()
@@ -621,7 +622,22 @@ fun GameDetailScreen(
                     // ── Sinopse ───────────────────────────────────────────────────
                     if (synopsis != null) {
                         item {
-                            Column(contentPad) { ExpandableSection(stringResource(R.string.label_synopsis), synopsis, accentColor) }
+                            Column(contentPad) {
+                                ExpandableSection(stringResource(R.string.label_synopsis), synopsis, accentColor) {
+                                    if (wikipediaUrl != null) {
+                                        val uriHandler = LocalUriHandler.current
+                                        Text(
+                                            stringResource(R.string.game_detail_wikipedia_credit),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                            modifier =
+                                                Modifier
+                                                    .clickable { runCatching { uriHandler.openUri(wikipediaUrl) } }
+                                                    .padding(vertical = 8.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     if (storyline != null) {
@@ -1145,6 +1161,7 @@ private fun ExpandableSection(
     title: String,
     text: String,
     color: Color,
+    footer: @Composable () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     GameSectionTitle(title)
@@ -1165,6 +1182,7 @@ private fun ExpandableSection(
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clickable { expanded = !expanded },
     )
+    footer()
     Spacer(Modifier.height(24.dp))
 }
 

@@ -72,6 +72,7 @@ private val providers =
         ),
         DataProvider("IGDB", ServiceLogo.IGDB, listOf(MediaType.GAME), R.string.credits_igdb, "https://www.igdb.com/"),
         DataProvider("Wikidata", ServiceLogo.WIKIDATA, listOf(MediaType.GAME), R.string.credits_wikidata, "https://www.wikidata.org/"),
+        DataProvider("Wikipedia", ServiceLogo.WIKIPEDIA, listOf(MediaType.GAME), R.string.credits_wikipedia, "https://www.wikipedia.org/"),
         DataProvider("IsThereAnyDeal", ServiceLogo.ITAD, listOf(MediaType.GAME), R.string.credits_itad, "https://isthereanydeal.com/"),
         DataProvider(
             "SteamGridDB",

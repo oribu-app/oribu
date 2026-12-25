@@ -171,6 +171,7 @@
     <string name="game_detail_remove_game">Remove game</string>
     <string name="game_detail_available_on">Available on</string>
     <string name="game_detail_storyline">Storyline</string>
+    <string name="game_detail_wikipedia_credit">From Wikipedia, under CC BY-SA 4.0</string>
     <string name="game_detail_themes">Themes</string>
     <string name="game_detail_modes">Game modes</string>
     <string name="game_detail_screenshots">Screenshots</string>
@@ -627,6 +628,7 @@
     <string name="credits_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="credits_igdb">Game data provided by IGDB.</string>
     <string name="credits_wikidata">Built-in game list from Wikidata (CC0).</string>
+    <string name="credits_wikipedia">Synopses of games missing from IGDB and Steam, from Wikipedia (CC BY-SA 4.0).</string>
     <string name="credits_itad">Game prices and deal history from IsThereAnyDeal.</string>
     <string name="credits_steamgriddb">Artwork provided by SteamGridDB.</string>
     <string name="credits_steam">Game library, achievements and details of games missing from IGDB.</string>

@@ -377,8 +377,15 @@ object MediaCacheService {
                         runCatching { ApiServices.steamStore.getGame(appId) }
                     }.getOrElse { return null }
                 }
+            val article =
+                catalog.wikipedia?.takeIf { store?.synopsis == null }?.let { articles ->
+                    withContext(Dispatchers.IO) {
+                        runCatching { ApiServices.wikipedia.getSummary(articles) }
+                    }.getOrElse { return null }
+                }
             result["title"] = item.title
-            result["synopsis"] = store?.synopsis
+            result["synopsis"] = store?.synopsis ?: article?.text
+            result["wikipediaUrl"] = article?.url
             result["coverUrl"] = store?.coverUrl ?: item.coverUrl
             result["artworkUrl"] = store?.screenshots?.firstOrNull()
             result["screenshots"] = store?.screenshots
@@ -464,7 +471,7 @@ object MediaCacheService {
         // que nunca são atualizadas pela própria API após o lançamento. Se já sabemos que a
         // data de lançamento já passou, removemos essas frases para não exibir texto obsoleto.
         val releaseMs = (result["releaseDate"] as? Long) ?: (result["releaseDate"] as? Double)?.toLong()
-        if (releaseMs != null && releaseMs <= System.currentTimeMillis()) {
+        if (releaseMs != null && releaseMs <= System.currentTimeMillis() && result["wikipediaUrl"] == null) {
             (result["synopsis"] as? String)?.let { result["synopsis"] = stripStaleReleaseMentions(it) }
         }
 
