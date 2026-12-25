@@ -147,6 +147,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Books: searching with the app in English no longer favors Portuguese editions, and a search that
+  failed says so instead of showing no results.
 - Movies and series without a synopsis in Portuguese show the English one.
 - Beta versions check for updates, and are offered both newer betas and the stable version.
 - A backup that couldn't be written completely is deleted instead of staying in the folder and

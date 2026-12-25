@@ -7,26 +7,34 @@ class BookSearchService(
     private val openLibrary: OpenLibraryService,
     private val hardcover: HardcoverService?,
 ) {
-    fun searchBooks(query: String): List<ApiSearchResult> {
-        val results = runCatching { googleBooks.searchBooks(query) }.getOrElse { emptyList() }
-        if (results.isNotEmpty()) return results
-        val openLibraryResults = runCatching { openLibrary.searchBooks(query) }.getOrElse { emptyList() }
-        if (openLibraryResults.isNotEmpty()) return openLibraryResults
-        return searchHardcover(query)
+    /** Hardcover is an optional last resort — only runs when the user configured a token. */
+    fun searchBooks(query: String): List<ApiSearchResult> =
+        firstWithResults(
+            { googleBooks.searchBooks(query) },
+            { openLibrary.searchBooks(query) },
+            { hardcover?.searchBooks(query).orEmpty() },
+        )
+
+    fun searchByAuthor(author: String): List<ApiSearchResult> =
+        firstWithResults(
+            { googleBooks.searchByAuthor(author) },
+            { openLibrary.searchBooks(author) },
+            { hardcover?.searchBooks(author).orEmpty() },
+        )
+
+    fun searchByPublisher(publisher: String): List<ApiSearchResult> = googleBooks.searchByPublisher(publisher)
+
+    companion object {
+        /** A source that failed only matters when no other one found anything: then its error is thrown. */
+        internal fun <T> firstWithResults(vararg sources: () -> List<T>): List<T> {
+            var failure: Throwable? = null
+            sources.forEach { source ->
+                runCatching(source)
+                    .onSuccess { if (it.isNotEmpty()) return it }
+                    .onFailure { failure = failure ?: it }
+            }
+            failure?.let { throw it }
+            return emptyList()
+        }
     }
-
-    fun searchByAuthor(author: String): List<ApiSearchResult> {
-        val results = runCatching { googleBooks.searchByAuthor(author) }.getOrElse { emptyList() }
-        if (results.isNotEmpty()) return results
-        val openLibraryResults = runCatching { openLibrary.searchBooks(author) }.getOrElse { emptyList() }
-        if (openLibraryResults.isNotEmpty()) return openLibraryResults
-        return searchHardcover(author)
-    }
-
-    fun searchByPublisher(publisher: String): List<ApiSearchResult> =
-        runCatching { googleBooks.searchByPublisher(publisher) }.getOrElse { emptyList() }
-
-    /** Optional last resort — only runs when the user configured a Hardcover token. */
-    private fun searchHardcover(query: String): List<ApiSearchResult> =
-        hardcover?.let { runCatching { it.searchBooks(query) }.getOrElse { emptyList() } } ?: emptyList()
 }

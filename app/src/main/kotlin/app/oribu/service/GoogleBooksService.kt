@@ -1,6 +1,7 @@
 ﻿package app.oribu.service
 
 import app.oribu.model.ApiSearchResult
+import app.oribu.ui.locale.isPortugueseLocale
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.Request
@@ -43,6 +44,7 @@ class GoogleBooksService(
     ): List<ApiSearchResult> {
         if (query.isBlank()) return emptyList()
         val rawQuery = if (field != null) "$field:${query.trim()}" else query.trim()
+        if (!isPortugueseLocale()) return searchRaw(rawQuery, langRestrict = null)
         val results = searchRaw(rawQuery, langRestrict = "pt")
         // Sem restrição de idioma, como fallback, para não deixar a busca vazia quando não
         // existir edição em pt-BR cadastrada.
