@@ -21,4 +21,5 @@ data class GameCacheEntity(
     @ColumnInfo(name = "steam_app_id") val steamAppId: Int? = null,
     @ColumnInfo(name = "developer") val developer: String? = null,
     @ColumnInfo(name = "publisher") val publisher: String? = null,
+    @ColumnInfo(name = "wikipedia") val wikipedia: String? = null,
 )

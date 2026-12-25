@@ -75,6 +75,8 @@ class BookDetailViewModel : ViewModel() {
             loadingCache = false
         }
         MediaCacheService.doubleCheck(initial) {
+            // The refresh may have changed the item: the next edit must start from it.
+            initial.id?.let { DB.repo.getById(it) }?.let { mediaItem = it }
             val updated = MediaCacheService.load(initial)
             if (updated != null) cache = updated
         }
@@ -205,7 +207,6 @@ class BookDetailViewModel : ViewModel() {
         viewModelScope.launch {
             current.id?.let {
                 DB.repo.delete(it)
-                DB.cache.delete(it)
             }
             onDone()
         }

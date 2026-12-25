@@ -39,13 +39,13 @@ object MediaCacheService {
 
     /**
      * [forceSync]: integrations to run for this item even if their "update automatically" switch
-     * is off — used by Settings → Tracking → "Sync now".
+     * is off — used by Settings → Tracking → "Sync now". Returns whether the item was refreshed.
      */
     suspend fun fetchAndPersist(
         item: MediaItem,
         forceSync: Set<TrackingIntegration> = emptySet(),
     ) = withContext(Dispatchers.IO) {
-        runCatching { fetchAndStore(item, forceSync) }.getOrNull()
+        runCatching { fetchAndStore(item, forceSync) }.getOrDefault(false)
     }
 
     private fun shouldSync(
@@ -56,17 +56,19 @@ object MediaCacheService {
     private suspend fun fetchAndStore(
         item: MediaItem,
         forceSync: Set<TrackingIntegration> = emptySet(),
-    ) {
-        val id = item.id ?: return
+    ): Boolean {
+        val id = item.id ?: return false
         Log.d("MediaCache", "fetchAndStore: item=${item.title} id=$id type=${item.type}")
         val fetched =
             fetchFromApi(item, forceSync) ?: run {
                 Log.w("MediaCache", "fetchAndStore: fetchFromApi returned null for ${item.title}")
-                return
+                return false
             }
 
         val current = DB.cache.load(id)
         val newData = keepSkippedSyncData(fetched, current)
+        // Removed from the library during the fetch.
+        if (DB.repo.getById(id) == null) return false
         if (hasCacheChanged(current, newData)) {
             Log.d("MediaCache", "fetchAndStore: saving cache for ${item.title}")
             DB.cache.save(id, newData)
@@ -74,20 +76,21 @@ object MediaCacheService {
             Log.d("MediaCache", "fetchAndStore: cache unchanged for ${item.title}")
         }
 
-        // Status checks below persist `item.copy(...)`, so they must see the flag already set.
-        val tracked = fillGameCover(syncAnimationFlag(item, newData), newData)
+        syncAnimationFlag(item, id, newData)
+        fillGameCover(item, id, newData)
 
-        when (tracked.type) {
-            MediaType.SERIES -> checkSeriesStatus(tracked, newData)
-            MediaType.MANGA, MediaType.WEBTOON -> checkMangaSerializationStatus(tracked, newData)
-            else -> checkReleaseStatus(tracked, newData)
+        when (item.type) {
+            MediaType.SERIES -> checkSeriesStatus(id, newData)
+            MediaType.MANGA, MediaType.WEBTOON -> checkMangaSerializationStatus(id, newData)
+            else -> checkReleaseStatus(id, newData)
         }
 
-        if (tracked.type in listOf(MediaType.MANGA, MediaType.WEBTOON, MediaType.ANIME) &&
+        if (item.type in listOf(MediaType.MANGA, MediaType.WEBTOON, MediaType.ANIME) &&
             shouldSync(TrackingIntegration.ANILIST, forceSync)
         ) {
-            syncAniListProgress(tracked)
+            syncAniListProgress(item, id)
         }
+        return true
     }
 
     /**
@@ -106,24 +109,23 @@ object MediaCacheService {
     /** Persists MediaItem.isAnimation from the TMDB details (movies/series only). */
     private suspend fun syncAnimationFlag(
         item: MediaItem,
+        id: Int,
         data: Map<String, Any?>,
-    ): MediaItem {
-        if (item.type != MediaType.MOVIE && item.type != MediaType.SERIES) return item
-        val isAnimation = data["isAnimation"] as? Boolean ?: return item
-        if (isAnimation == item.isAnimation) return item
-        return item.copy(isAnimation = isAnimation).also { DB.repo.update(it) }
+    ) {
+        if (item.type != MediaType.MOVIE && item.type != MediaType.SERIES) return
+        val isAnimation = data["isAnimation"] as? Boolean ?: return
+        DB.repo.modify(id) { current -> current.copy(isAnimation = isAnimation).takeIf { it != current } }
     }
 
     /** The library grid only reads the item, and the bundled catalog has no covers. */
     private suspend fun fillGameCover(
         item: MediaItem,
+        id: Int,
         data: Map<String, Any?>,
-    ): MediaItem {
-        if (item.type != MediaType.GAME || !item.coverUrl.isNullOrBlank()) return item
-        val coverUrl = data["coverUrl"] as? String ?: return item
-        // Read again: the fetch takes a while and the user may have changed the item meanwhile.
-        val current = item.id?.let { DB.repo.getById(it) } ?: return item
-        return current.copy(coverUrl = coverUrl).also { DB.repo.update(it) }
+    ) {
+        if (item.type != MediaType.GAME) return
+        val coverUrl = data["coverUrl"] as? String ?: return
+        DB.repo.modify(id) { current -> if (current.coverUrl.isNullOrBlank()) current.copy(coverUrl = coverUrl) else null }
     }
 
     // ── Hiatus tracking (manga/webtoons) ────────────────────────────────────────
@@ -132,41 +134,60 @@ object MediaCacheService {
     // not just display text). Going on hiatus moves the item to On Hold; coming out of it
     // moves it to Read (if cancelled) or Reading (if publication resumed) — notifying either way.
     private suspend fun checkMangaSerializationStatus(
-        item: MediaItem,
+        id: Int,
         data: Map<String, Any?>,
     ) {
         val status = data["serializationStatus"] as? String ?: return
-        val id = item.id ?: return
-        Log.d("MediaCache", "checkMangaSerializationStatus: item=${item.title} localStatus=${item.status} remoteStatus=$status")
+        val updated =
+            DB.repo.modify(id) { current ->
+                determineMangaStatusTransition(current.status, status)?.let { newStatus ->
+                    val finishedNow = if (newStatus == MediaStatus.READ) java.util.Date() else null
+                    current.copy(status = newStatus, completionDate = current.completionDate ?: finishedNow)
+                }
+            } ?: return
+        val message =
+            when (updated.status) {
+                MediaStatus.ON_HOLD -> R.string.manga_notification_hiatus
+                MediaStatus.READ -> R.string.manga_notification_cancelled
+                else -> R.string.manga_notification_resumed
+            }
+        NotificationHelper.notifyStatusChange(id, updated.title, message)
+    }
+
+    internal fun determineMangaStatusTransition(
+        currentStatus: MediaStatus,
+        serializationStatus: String,
+    ): MediaStatus? =
         when {
-            status == "Hiatus" && item.status !in listOf(MediaStatus.ON_HOLD, MediaStatus.READ, MediaStatus.DROPPED) -> {
-                DB.repo.update(item.copy(status = MediaStatus.ON_HOLD))
-                NotificationHelper.notifyStatusChange(id, item.title, R.string.manga_notification_hiatus)
+            serializationStatus == "Hiatus" -> {
+                MediaStatus.ON_HOLD.takeIf { currentStatus !in listOf(MediaStatus.ON_HOLD, MediaStatus.READ, MediaStatus.DROPPED) }
             }
 
-            status != "Hiatus" && item.status == MediaStatus.ON_HOLD -> {
-                when (status) {
-                    "Cancelled" -> {
-                        DB.repo.update(item.copy(status = MediaStatus.READ, completionDate = item.completionDate ?: java.util.Date()))
-                        NotificationHelper.notifyStatusChange(id, item.title, R.string.manga_notification_cancelled)
-                    }
+            currentStatus != MediaStatus.ON_HOLD -> {
+                null
+            }
 
-                    "Ongoing" -> {
-                        DB.repo.update(item.copy(status = MediaStatus.READING))
-                        NotificationHelper.notifyStatusChange(id, item.title, R.string.manga_notification_resumed)
-                    }
+            serializationStatus == "Cancelled" -> {
+                MediaStatus.READ
+            }
 
-                    else -> {}
-                }
+            serializationStatus == "Ongoing" -> {
+                MediaStatus.READING
+            }
+
+            else -> {
+                null
             }
         }
-    }
 
     // ── AniList progress sync ─────────────────────────────────────────────────
     // O usuário lê no Yokai, que atualiza o progresso na conta AniList em tempo
     // real. Se um username público estiver configurado, refletimos esse progresso
     // aqui — mas só avançamos (nunca regredimos edição manual mais recente).
-    private suspend fun syncAniListProgress(item: MediaItem) {
+    private suspend fun syncAniListProgress(
+        item: MediaItem,
+        id: Int,
+    ) {
         val username = ApiServices.aniListUsername ?: return
         if (item.apiSource != "anilist") return
         val mediaId = item.externalId?.toIntOrNull() ?: return
@@ -175,8 +196,11 @@ object MediaCacheService {
                 val listType = if (item.type == MediaType.ANIME) "ANIME" else "MANGA"
                 runCatching { ApiServices.anilist.getUserProgress(username, mediaId, listType) }.getOrNull()
             } ?: return
-        val merged = computeMergedProgress(item.currentProgress, progress) ?: return
-        DB.repo.update(item.copy(currentProgress = merged))
+        DB.repo.modify(id) { current ->
+            computeMergedProgress(current.currentProgress, progress)?.let {
+                current.copy(currentProgress = it, lastActivityDate = java.util.Date())
+            }
+        }
     }
 
     // ── Release status check (games, filmes, mangás, livros) ───────────────────
@@ -185,13 +209,13 @@ object MediaCacheService {
     // pois nada mais reavalia esse status. Assim que a data de lançamento (vinda da API)
     // já tiver passado, movemos o item para a fila (QUEUED).
     private suspend fun checkReleaseStatus(
-        item: MediaItem,
+        id: Int,
         data: Map<String, Any?>,
     ) {
-        if (item.status != MediaStatus.WAITING_RELEASE) return
         val releaseMs = (data["releaseDate"] as? Long) ?: (data["releaseDate"] as? Double)?.toLong() ?: return
-        if (releaseMs <= System.currentTimeMillis()) {
-            DB.repo.update(item.copy(status = MediaStatus.QUEUED))
+        if (releaseMs > System.currentTimeMillis()) return
+        DB.repo.modify(id) { current ->
+            if (current.status == MediaStatus.WAITING_RELEASE) current.copy(status = MediaStatus.QUEUED) else null
         }
     }
 
@@ -877,12 +901,13 @@ object MediaCacheService {
     // ── Series status check ───────────────────────────────────────────────────
 
     private suspend fun checkSeriesStatus(
-        item: MediaItem,
+        id: Int,
         data: Map<String, Any?>,
     ) {
         val tmdbStatus = data["tmdbStatus"] as? String ?: return
-        val newStatus = determineSeriesStatusTransition(item.status, tmdbStatus) ?: return
-        DB.repo.update(item.copy(status = newStatus))
+        DB.repo.modify(id) { current ->
+            determineSeriesStatusTransition(current.status, tmdbStatus)?.let { current.copy(status = it) }
+        }
     }
 
     /**

@@ -18,6 +18,7 @@ import app.oribu.data.db.entity.*
         MangaReviewEntity::class,
         BookQuoteEntity::class,
         GamePlaythroughEntity::class,
+        ActivityEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -40,8 +41,35 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gamePlaythroughDao(): GamePlaythroughDao
 
     companion object {
-        const val VERSION = 17
+        const val VERSION = 18
 
+        val MIGRATION_17_18 =
+            object : Migration(17, 18) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    // Wikipedia articles of the games IGDB doesn't have, such as "pt:Title|en:Title".
+                    db.execSQL("ALTER TABLE game_cache ADD COLUMN wikipedia TEXT")
+                    db.execSQL("ALTER TABLE media_items ADD COLUMN data_atividade_ms INTEGER")
+                    db.execSQL(
+                        "UPDATE media_items SET data_atividade_ms = (SELECT MAX(assistido_em_ms) " +
+                            "FROM serie_episodios_assistidos WHERE media_item_id = media_items.id)",
+                    )
+                    db.execSQL(
+                        """
+                    CREATE TABLE IF NOT EXISTS historico_atividade (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        media_item_id INTEGER NOT NULL,
+                        ocorrido_em_ms INTEGER NOT NULL,
+                        status_anterior TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        progresso_anterior INTEGER,
+                        progresso INTEGER,
+                        minutos_anterior INTEGER,
+                        minutos INTEGER
+                    )
+                """,
+                    )
+                }
+            }
         val MIGRATION_16_17 =
             object : Migration(16, 17) {
                 override fun migrate(db: SupportSQLiteDatabase) {

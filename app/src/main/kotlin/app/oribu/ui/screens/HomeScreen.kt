@@ -40,7 +40,6 @@ import app.oribu.ui.theme.*
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
-import java.util.Date
 
 class HomeViewModel : ViewModel() {
     val allItems =
@@ -51,25 +50,36 @@ class HomeViewModel : ViewModel() {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+private val inProgressStatuses =
+    setOf(
+        MediaStatus.PLAYING,
+        MediaStatus.REPLAYING,
+        MediaStatus.WATCHING,
+        MediaStatus.REWATCHING,
+        MediaStatus.READING,
+        MediaStatus.REREADING,
+    )
+
+/** What the user touched last among the items in progress or, without any, among all of them. */
+internal fun lastTouched(items: List<MediaItem>): MediaItem? =
+    items
+        .filter { it.status in inProgressStatuses }
+        .ifEmpty { items }
+        .maxByOrNull { it.lastActivityDate ?: it.addedDate }
+
+private val gameStatuses =
+    setOf(MediaStatus.PLAYING, MediaStatus.REPLAYING, MediaStatus.PLATINUM, MediaStatus.COMPLETED, MediaStatus.FINISHED)
+
 private fun lastActiveGame(
     items: List<MediaItem>,
     filter: (MediaItem) -> Boolean,
-): MediaItem? {
-    val candidates = items.filter { it.type == MediaType.GAME && filter(it) }
-    val active = candidates.filter { it.status == MediaStatus.PLAYING || it.status == MediaStatus.REPLAYING }
-    if (active.isNotEmpty()) return active.maxByOrNull { it.addedDate ?: Date(0) }
-    val done = candidates.filter { it.status in listOf(MediaStatus.PLATINUM, MediaStatus.COMPLETED, MediaStatus.FINISHED) }
-    return done.maxByOrNull { it.addedDate ?: Date(0) }
-}
+): MediaItem? = lastTouched(items.filter { it.type == MediaType.GAME && it.status in gameStatuses && filter(it) })
 
 private fun lastActive(
     items: List<MediaItem>,
     types: List<MediaType>,
     statuses: Set<MediaStatus>,
-): MediaItem? =
-    items
-        .filter { it.type in types && it.status in statuses }
-        .maxByOrNull { it.addedDate ?: Date(0) }
+): MediaItem? = lastTouched(items.filter { it.type in types && it.status in statuses })
 
 private val CardShape = RoundedCornerShape(12.dp)
 private val HeaderShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)

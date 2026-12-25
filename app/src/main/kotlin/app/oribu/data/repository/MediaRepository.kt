@@ -49,13 +49,28 @@ class MediaRepository(
 
     suspend fun save(item: MediaItem): Int = itemDao.insert(MediaItemEntity.fromDomain(item)).toInt()
 
-    suspend fun update(item: MediaItem) = itemDao.update(MediaItemEntity.fromDomain(item))
+    /** Saves an edit made by the user, recording the activity when it moves the item. */
+    suspend fun update(item: MediaItem) {
+        val id = item.id ?: return
+        itemDao.modify(id) { stored ->
+            val edited = MediaItemEntity.fromDomain(item)
+            edited.copy(lastActivityMs = if (isActivity(stored, edited)) Date().time else stored.lastActivityMs)
+        }
+    }
+
+    /**
+     * Saves a change found in the background. [change] gets the item as it is now: a copy read
+     * before the network call would undo what the user edited meanwhile.
+     */
+    suspend fun modify(
+        id: Int,
+        change: (MediaItem) -> MediaItem?,
+    ): MediaItem? = itemDao.modify(id) { stored -> change(stored.toDomain())?.let { MediaItemEntity.fromDomain(it) } }?.toDomain()
 
     suspend fun delete(id: Int) = itemDao.delete(id)
 
     suspend fun clearAll() {
         itemDao.deleteAll()
-        episodeDao.deleteAll()
         listDao.deleteAllLists()
     }
 
@@ -134,6 +149,7 @@ class MediaRepository(
                 coverUrl = coverUrl,
             ),
         )
+        itemDao.markActivity(mediaItemId, Date().time)
     }
 
     suspend fun unmarkEpisode(
@@ -141,8 +157,6 @@ class MediaRepository(
         season: Int,
         episode: Int,
     ) = episodeDao.unmark(mediaItemId, season, episode)
-
-    suspend fun deleteSeriesEpisodes(mediaItemId: Int) = episodeDao.deleteBySeries(mediaItemId)
 
     // ── Manga review history ──────────────────────────────────────────────────
 
@@ -208,4 +222,17 @@ class MediaRepository(
     }
 
     suspend fun deletePlaythrough(id: Int) = gamePlaythroughDao.delete(id)
+
+    /** Removes what belongs to items no longer in the library. */
+    suspend fun deleteAttached() = itemDao.deleteAttached()
+
+    companion object {
+        internal fun isActivity(
+            before: MediaItemEntity,
+            after: MediaItemEntity,
+        ): Boolean =
+            before.status != after.status ||
+                before.currentProgress != after.currentProgress ||
+                before.playedMinutes != after.playedMinutes
+    }
 }

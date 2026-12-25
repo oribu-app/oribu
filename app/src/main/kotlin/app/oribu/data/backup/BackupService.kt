@@ -60,6 +60,7 @@ object BackupService {
         } else {
             buildList {
                 add(BackupPayload.MEDIA_ITEMS_TABLE)
+                add(ACTIVITY_TABLE)
                 if (options.watchedEpisodes) add("serie_episodios_assistidos")
                 if (options.reviewHistory) add("manga_reviews")
                 if (options.bookQuotes) add("book_quotes")
@@ -77,6 +78,7 @@ object BackupService {
     private val SENSITIVE_STORES = listOf("api_key_prefs")
 
     private const val MEDIA_CACHE_TABLE = "media_details_cache"
+    private const val ACTIVITY_TABLE = "historico_atividade"
     private const val MIME = "application/json"
 
     private val schemaVersion get() = DB.database.openHelper.readableDatabase.version
@@ -172,7 +174,11 @@ object BackupService {
             val tables = payload.tables.keys.filter { it in tablesFor(BackupOptions()) }
             db.beginTransaction()
             try {
-                if (BackupPayload.MEDIA_ITEMS_TABLE in tables) db.execSQL("DELETE FROM $MEDIA_CACHE_TABLE")
+                if (BackupPayload.MEDIA_ITEMS_TABLE in tables) {
+                    db.execSQL("DELETE FROM $MEDIA_CACHE_TABLE")
+                    // Older backups don't have it, and its rows would end up on the restored items.
+                    db.execSQL("DELETE FROM $ACTIVITY_TABLE")
+                }
                 tables.forEach { table ->
                     db.execSQL("DELETE FROM $table")
                     payload.tables[table].orEmpty().forEach { row ->
@@ -183,6 +189,8 @@ object BackupService {
             } finally {
                 db.endTransaction()
             }
+            // Backups made by older versions may hold leftovers of removed items.
+            DB.repo.deleteAttached()
             // Writes above bypass Room's own transactions, so tell observers (list screens) to reload.
             DB.database.invalidationTracker.refreshVersionsAsync()
 

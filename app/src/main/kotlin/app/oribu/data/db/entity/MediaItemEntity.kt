@@ -46,6 +46,7 @@ data class MediaItemEntity(
     @ColumnInfo(name = "anotacoes_pessoais") val personalNotes: String? = null,
     @ColumnInfo(name = "resenha_livro") val bookReviewText: String? = null,
     @ColumnInfo(name = "animacao") val isAnimation: Boolean = false,
+    @ColumnInfo(name = "data_atividade_ms") val lastActivityMs: Long? = null,
 ) {
     fun toDomain() =
         MediaItem(
@@ -84,6 +85,7 @@ data class MediaItemEntity(
             personalNotes = personalNotes,
             bookReviewText = bookReviewText,
             isAnimation = isAnimation,
+            lastActivityDate = lastActivityMs?.let { Date(it) },
         )
 
     companion object {
@@ -127,6 +129,7 @@ data class MediaItemEntity(
                 personalNotes = item.personalNotes,
                 bookReviewText = item.bookReviewText,
                 isAnimation = item.isAnimation,
+                lastActivityMs = item.lastActivityDate?.time,
             )
     }
 }

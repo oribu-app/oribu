@@ -75,6 +75,8 @@ data class MediaItem(
      * its own [MediaType.ANIME] backed by AniList. Set by MediaCacheService from TMDB details.
      */
     val isAnimation: Boolean = false,
+    /** Last time the status or the progress moved; null on items untouched since this was added. */
+    val lastActivityDate: Date? = null,
 ) : Parcelable {
     // A game marked as Steam still carries the id of the catalog it was added from.
     val steamAppId: Int? get() =

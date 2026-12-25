@@ -26,6 +26,12 @@ object SchemaDowngrades {
                     "ALTER TABLE game_cache DROP COLUMN developer",
                     "ALTER TABLE game_cache DROP COLUMN publisher",
                 ),
+            18 to
+                listOf(
+                    "ALTER TABLE game_cache DROP COLUMN wikipedia",
+                    "ALTER TABLE media_items DROP COLUMN data_atividade_ms",
+                    "DROP TABLE historico_atividade",
+                ),
         )
 }
 

@@ -27,10 +27,4 @@ interface SeriesEpisodeDao {
         season: Int,
         episode: Int,
     )
-
-    @Query("DELETE FROM serie_episodios_assistidos WHERE media_item_id = :mediaItemId")
-    suspend fun deleteBySeries(mediaItemId: Int)
-
-    @Query("DELETE FROM serie_episodios_assistidos")
-    suspend fun deleteAll()
 }

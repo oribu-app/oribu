@@ -73,6 +73,8 @@ class MangaDetailViewModel : ViewModel() {
             viewModelScope.launch { reviewHistory = DB.repo.mangaReviewHistory(id) }
         }
         MediaCacheService.doubleCheck(initial) {
+            // The refresh may have changed the item: the next edit must start from it.
+            initial.id?.let { DB.repo.getById(it) }?.let { mediaItem = it }
             val updated = MediaCacheService.load(initial)
             if (updated != null) cache = updated
         }
@@ -183,7 +185,6 @@ class MangaDetailViewModel : ViewModel() {
         viewModelScope.launch {
             current.id?.let {
                 DB.repo.delete(it)
-                DB.cache.delete(it)
             }
             onDone()
         }
