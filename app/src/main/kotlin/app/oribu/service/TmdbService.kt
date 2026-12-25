@@ -414,6 +414,36 @@ data class TmdbEpisode(
     }
 }
 
+data class NextEpisode(
+    val season: Int,
+    val number: Int,
+    val airDateMs: Long,
+) {
+    fun toCache() = mapOf("season" to season, "number" to number, "airDateMs" to airDateMs)
+
+    companion object {
+        fun fromTmdb(j: Map<*, *>?): NextEpisode? {
+            val airDate = j?.get("air_date") as? String ?: return null
+            val date = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(airDate) }.getOrNull()
+            return of(j["season_number"], j["episode_number"], date?.time)
+        }
+
+        fun fromCache(data: Map<String, Any?>?): NextEpisode? {
+            val saved = data?.get("nextEpisode") as? Map<*, *> ?: return null
+            return of(saved["season"], saved["number"], saved["airDateMs"])
+        }
+
+        private fun of(
+            season: Any?,
+            number: Any?,
+            airDateMs: Any?,
+        ): NextEpisode? {
+            if (season !is Number || number !is Number || airDateMs !is Number) return null
+            return NextEpisode(season.toInt(), number.toInt(), airDateMs.toLong())
+        }
+    }
+}
+
 data class TmdbMovieDetails(
     val id: Int,
     val title: String,
@@ -513,6 +543,7 @@ data class TmdbSeriesDetails(
     val backdropPath: String? = null,
     val firstAirDate: Date? = null,
     val lastAirDate: Date? = null,
+    val nextEpisode: NextEpisode? = null,
     val totalEpisodes: Int? = null,
     val genres: List<String> = emptyList(),
     val isAnimation: Boolean = false,
@@ -605,6 +636,7 @@ data class TmdbSeriesDetails(
                 backdropPath = j["backdrop_path"] as? String,
                 firstAirDate = first,
                 lastAirDate = last,
+                nextEpisode = NextEpisode.fromTmdb(j["next_episode_to_air"] as? Map<*, *>),
                 totalEpisodes = (j["number_of_episodes"] as? Double)?.toInt(),
                 genres =
                     (j["genres"] as? List<*>)?.filterIsInstance<Map<String, Any?>>()?.map { it["name"] as? String ?: "" } ?: emptyList(),

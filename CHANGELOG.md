@@ -147,6 +147,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- A series with new episodes on the way shows when the next one airs in Upcoming and in the calendar,
+  and goes to the queue once it does, instead of waiting there until the series ends.
 - Books from Open Library showed the year, pages and publisher of a random edition, often a foreign
   one. They now show the year the book first came out and its usual length, with every author.
 - Books: searching with the app in English no longer favors Portuguese editions, and a search that

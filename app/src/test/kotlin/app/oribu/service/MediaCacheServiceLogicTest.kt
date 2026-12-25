@@ -4,7 +4,9 @@ import app.oribu.model.MediaItem
 import app.oribu.model.MediaStatus
 import app.oribu.model.MediaType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -109,6 +111,25 @@ class MediaCacheServiceLogicTest {
     fun `returning series from watching stays unchanged`() {
         val result = MediaCacheService.determineSeriesStatusTransition(MediaStatus.WATCHING, "Returning Series", null)
         assertNull(result)
+    }
+
+    @Test
+    fun `a returning series waits for its next episode and is queued once it airs`() {
+        val expected = NextEpisode(season = 2, number = 1, airDateMs = 1_000)
+        val following = NextEpisode(season = 2, number = 2, airDateMs = 5_000)
+        assertFalse(MediaCacheService.hasAired(null, following, 2_000))
+        assertFalse(MediaCacheService.hasAired(expected, expected, 500))
+        assertFalse(MediaCacheService.hasAired(expected, expected.copy(airDateMs = 9_000), 2_000))
+        assertTrue(MediaCacheService.hasAired(expected, following, 2_000))
+        assertTrue(MediaCacheService.hasAired(expected, null, 2_000))
+
+        val watched = MediaItem(type = MediaType.SERIES, title = "Série", status = MediaStatus.HISTORY, addedDate = Date(0))
+        val waiting = MediaCacheService.withSeriesStatus(watched, "Returning Series", null, expected, aired = false)!!
+        assertEquals(MediaStatus.WAITING_RELEASE, waiting.status)
+        assertEquals(Date(1_000), waiting.releaseDate)
+        assertNull(MediaCacheService.withSeriesStatus(waiting, "Returning Series", null, expected, aired = false))
+        val queued = MediaCacheService.withSeriesStatus(waiting, "Ended", null, null, aired = true)
+        assertEquals(MediaStatus.QUEUED, queued?.status)
     }
 
     @Test

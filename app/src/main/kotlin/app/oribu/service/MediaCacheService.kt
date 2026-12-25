@@ -99,7 +99,7 @@ object MediaCacheService {
         fillGameCover(item, id, newData)
 
         when (item.type) {
-            MediaType.SERIES -> checkSeriesStatus(id, newData)
+            MediaType.SERIES -> checkSeriesStatus(id, newData, NextEpisode.fromCache(current))
             MediaType.MANGA, MediaType.WEBTOON -> checkMangaSerializationStatus(id, newData)
             else -> checkReleaseStatus(id, newData)
         }
@@ -311,6 +311,7 @@ object MediaCacheService {
             put("totalEpisodes", d.totalEpisodes)
             put("firstAirDate", d.firstAirDate?.time)
             put("lastAirDate", d.lastAirDate?.time)
+            put("nextEpisode", d.nextEpisode?.toCache())
             put("genres", d.genres)
             put("tmdbStatus", d.tmdbStatus)
             put("network", d.network)
@@ -984,12 +985,45 @@ object MediaCacheService {
     private suspend fun checkSeriesStatus(
         id: Int,
         data: Map<String, Any?>,
+        expected: NextEpisode?,
     ) {
         val tmdbStatus = data["tmdbStatus"] as? String ?: return
         val allWatched = allEpisodesWatched(data, DB.repo.episodesBySeries(id).map { it.season to it.episode })
-        DB.repo.modify(id) { current ->
-            determineSeriesStatusTransition(current.status, tmdbStatus, allWatched)?.let { current.copy(status = it) }
-        }
+        val next = NextEpisode.fromCache(data)
+        val aired = hasAired(expected, next, System.currentTimeMillis())
+        var released = false
+        val changed =
+            DB.repo.modify(id) { current ->
+                released = aired && current.status in waitingStatuses
+                withSeriesStatus(current, tmdbStatus, allWatched, next, aired)
+            }
+        if (changed != null && released) NotificationHelper.notifyRelease(id, changed.title)
+    }
+
+    private val waitingStatuses = setOf(MediaStatus.WAITING_RELEASE, MediaStatus.WAITING_EPISODES)
+
+    /** [expected] is the next episode as of the last refresh. A postponed one is still the next. */
+    internal fun hasAired(
+        expected: NextEpisode?,
+        next: NextEpisode?,
+        nowMs: Long,
+    ): Boolean =
+        expected != null &&
+            expected.airDateMs <= nowMs &&
+            (next == null || next.season != expected.season || next.number != expected.number)
+
+    /** A series waited for follows the date of its next episode, and is queued once that one airs. */
+    internal fun withSeriesStatus(
+        item: MediaItem,
+        tmdbStatus: String,
+        allWatched: Boolean?,
+        next: NextEpisode?,
+        aired: Boolean,
+    ): MediaItem? {
+        if (aired && item.status in waitingStatuses) return item.copy(status = MediaStatus.QUEUED)
+        val status = determineSeriesStatusTransition(item.status, tmdbStatus, allWatched) ?: item.status
+        val releaseDate = if (status in waitingStatuses) next?.let { java.util.Date(it.airDateMs) } else item.releaseDate
+        return item.copy(status = status, releaseDate = releaseDate).takeIf { it != item }
     }
 
     /** Null when no episode was marked: the user may have watched them all without marking. */
