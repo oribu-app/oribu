@@ -149,8 +149,10 @@ object AppUpdateChecker {
         return betaNumber(a).compareTo(betaNumber(b))
     }
 
-    private fun versionParts(version: String) =
-        version.removePrefix("v").substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+    private fun versionParts(version: String): List<Int> {
+        val numbers = version.removePrefix("v").substringBefore("-")
+        return numbers.split(".").map { it.toIntOrNull() ?: 0 }
+    }
 
     private fun betaNumber(version: String) = version.substringAfter("-b", "").toIntOrNull() ?: Int.MAX_VALUE
 }
