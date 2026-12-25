@@ -1,6 +1,5 @@
 package app.oribu.service
 
-import app.oribu.BuildConfig
 import com.google.gson.Gson
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -28,7 +27,7 @@ class WikipediaService {
             Request
                 .Builder()
                 .url(url)
-                .header("User-Agent", "Oribu/${BuildConfig.VERSION_NAME} (${AppUpdateChecker.repoUrl})")
+                .header("User-Agent", ApiHttp.userAgent)
                 .build()
         val body =
             client.newCall(request).execute().use {

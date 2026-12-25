@@ -1,5 +1,6 @@
 package app.oribu.service
 
+import app.oribu.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -18,7 +19,12 @@ internal object ApiHttp {
             // 200 per minute.
             "en.wikipedia.org" to 310L,
             "pt.wikipedia.org" to 310L,
+            // 1 per second.
+            "openlibrary.org" to 1000L,
         )
+
+    /** For the sources that ask apps to say who they are and how to reach them. */
+    val userAgent = "Oribu/${BuildConfig.VERSION_NAME} (${AppUpdateChecker.repoUrl})"
 
     val client: OkHttpClient by lazy { OkHttpClient.Builder().addInterceptor(RequestPacer(minGapMs)).build() }
 

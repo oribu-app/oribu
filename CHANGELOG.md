@@ -147,6 +147,8 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
   build since the initial commit — fixed, unrelated to any app code.
 
 ### Fixes
+- Books from Open Library showed the year, pages and publisher of a random edition, often a foreign
+  one. They now show the year the book first came out and its usual length, with every author.
 - Books: searching with the app in English no longer favors Portuguese editions, and a search that
   failed says so instead of showing no results.
 - Movies and series without a synopsis in Portuguese show the English one.
