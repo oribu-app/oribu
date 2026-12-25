@@ -11,6 +11,7 @@ import app.oribu.R
 
 object NotificationHelper {
     private const val CHANNEL_ID = "manga_status_changes"
+    private const val RELEASE_CHANNEL_ID = "releases"
     private const val UPDATE_CHANNEL_ID = "app_updates"
     const val UPDATE_NOTIFICATION_ID = -1
 
@@ -31,6 +32,13 @@ object NotificationHelper {
         )
         manager.createNotificationChannel(
             NotificationChannel(
+                RELEASE_CHANNEL_ID,
+                appContext.getString(R.string.notif_channel_releases),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
                 UPDATE_CHANNEL_ID,
                 appContext.getString(R.string.notif_channel_app_updates),
                 NotificationManager.IMPORTANCE_DEFAULT,
@@ -46,10 +54,19 @@ object NotificationHelper {
         @StringRes messageRes: Int,
     ) {
         if (!::appContext.isInitialized) return
-        notifyStatusChange(itemId, title, appContext.getString(messageRes))
+        notifyItem(CHANNEL_ID, itemId, title, appContext.getString(messageRes))
     }
 
-    fun notifyStatusChange(
+    fun notifyRelease(
+        itemId: Int,
+        title: String,
+    ) {
+        if (!::appContext.isInitialized) return
+        notifyItem(RELEASE_CHANNEL_ID, itemId, title, appContext.getString(R.string.release_notification))
+    }
+
+    private fun notifyItem(
+        channelId: String,
         itemId: Int,
         title: String,
         message: String,
@@ -57,7 +74,7 @@ object NotificationHelper {
         if (!::appContext.isInitialized || !manager.areNotificationsEnabled()) return
         val notification =
             Notification
-                .Builder(appContext, CHANNEL_ID)
+                .Builder(appContext, channelId)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)

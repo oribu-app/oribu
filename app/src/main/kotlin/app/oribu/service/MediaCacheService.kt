@@ -232,10 +232,20 @@ object MediaCacheService {
         data: Map<String, Any?>,
     ) {
         val releaseMs = (data["releaseDate"] as? Long) ?: (data["releaseDate"] as? Double)?.toLong() ?: return
-        if (releaseMs > System.currentTimeMillis()) return
-        DB.repo.modify(id) { current ->
-            if (current.status == MediaStatus.WAITING_RELEASE) current.copy(status = MediaStatus.QUEUED) else null
-        }
+        val changed =
+            DB.repo.modify(id) { current -> withRelease(current, releaseMs, System.currentTimeMillis()) } ?: return
+        if (changed.status == MediaStatus.QUEUED) NotificationHelper.notifyRelease(id, changed.title)
+    }
+
+    /** An item still waited for follows its release date, which may be moved, and is queued once it's out. */
+    internal fun withRelease(
+        item: MediaItem,
+        releaseMs: Long,
+        nowMs: Long,
+    ): MediaItem? {
+        if (item.status != MediaStatus.WAITING_RELEASE) return null
+        val status = if (releaseMs <= nowMs) MediaStatus.QUEUED else item.status
+        return item.copy(status = status, releaseDate = java.util.Date(releaseMs)).takeIf { it != item }
     }
 
     private suspend fun fetchFromApi(
