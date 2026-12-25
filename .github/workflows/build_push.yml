@@ -105,13 +105,14 @@ jobs:
       - name: Prepare beta build
         if: github.event.inputs.version != '' && github.event.inputs.beta == 'true'
         run: |
-          BETA_COUNT=$(git tag -l --sort=refname "v${{ github.event.inputs.version }}-b*" | tail -n1 | sed "s/^\S*-b//g")
+          BETA_COUNT=$(git tag -l --sort=version:refname "v${{ github.event.inputs.version }}-b*" | tail -n1 | sed "s/^\S*-b//g")
           if [ -z "$BETA_COUNT" ]; then
             BETA_COUNT="1"
           else
             BETA_COUNT=$((BETA_COUNT+1))
           fi
           echo "VERSION_TAG=v${{ github.event.inputs.version }}-b${BETA_COUNT}" >> $GITHUB_ENV
+          echo "BETA_COUNT=${BETA_COUNT}" >> $GITHUB_ENV
           echo "BUILD_TYPE=Beta" >> $GITHUB_ENV
           echo "STAGE=beta" >> $GITHUB_ENV
 

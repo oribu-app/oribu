@@ -106,6 +106,8 @@ android {
         create("beta") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
+            // Without it the installed beta can't tell a newer beta, or the stable version, from itself.
+            System.getenv("BETA_COUNT")?.let { versionNameSuffix = "-b$it" }
         }
         // Build minificada (menor que a "debug" pura) para distribuir APKs de teste ad hoc —
         // ex.: builds com dados fake para testes de usabilidade fora do time de dev. Assinada

@@ -49,9 +49,10 @@ object AppUpdateChecker {
     private val client = OkHttpClient()
     private val gson = Gson()
 
-    val updateCheckEnabled = BuildConfig.BUILD_TYPE in setOf("release", "nightly")
+    val updateCheckEnabled = BuildConfig.BUILD_TYPE in setOf("release", "beta", "nightly")
 
     private val isNightly = BuildConfig.BUILD_TYPE == "nightly"
+    private val isBeta = BuildConfig.BUILD_TYPE == "beta"
 
     val releasesUrl: String
         get() = if (isNightly) "https://github.com/oribu-app/oribu-nightly/releases" else "https://github.com/oribu-app/oribu/releases"
@@ -94,18 +95,24 @@ object AppUpdateChecker {
 
     private fun fetchLatestRelease(): GithubRelease? =
         if (isNightly) {
-            val body = get("https://api.github.com/repos/oribu-app/oribu-nightly/releases?per_page=100")
-            val type = object : TypeToken<List<GithubRelease>>() {}.type
-            val releases: List<GithubRelease> = gson.fromJson(body, type) ?: emptyList()
+            val releases = getReleases("oribu-app/oribu-nightly")
             // Todo tag rN do oribu-nightly aponta pro mesmo commit estático (o repo não recebe
             // pushes de código), então o "created_at" que a API usa pra ordenar /releases fica
             // idêntico em todas — a ordem retornada não é confiável. Escolhe pelo maior N do
             // tag_name em vez de confiar na ordem da API.
             releases.maxByOrNull { it.tagName.removePrefix("r").toIntOrNull() ?: -1 }
+        } else if (isBeta) {
+            // /releases/latest leaves betas out.
+            getReleases("oribu-app/oribu").maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
         } else {
             val body = get("https://api.github.com/repos/oribu-app/oribu/releases/latest")
             gson.fromJson(body, GithubRelease::class.java)
         }
+
+    private fun getReleases(repo: String): List<GithubRelease> {
+        val type = object : TypeToken<List<GithubRelease>>() {}.type
+        return gson.fromJson(get("https://api.github.com/repos/$repo/releases?per_page=100"), type) ?: emptyList()
+    }
 
     private fun get(url: String): String {
         val req =
@@ -125,19 +132,25 @@ object AppUpdateChecker {
             val remoteCount = remoteTag.removePrefix("r").toIntOrNull() ?: return false
             remoteCount > BuildConfig.COMMIT_COUNT
         } else {
-            compareVersions(remoteTag.removePrefix("v"), BuildConfig.VERSION_NAME) > 0
+            compareVersions(remoteTag, BuildConfig.VERSION_NAME) > 0
         }
 
-    private fun compareVersions(
+    /** A beta (1.0.0-b2) comes before the stable version of the same number. */
+    internal fun compareVersions(
         a: String,
         b: String,
     ): Int {
-        val partsA = a.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
-        val partsB = b.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+        val partsA = versionParts(a)
+        val partsB = versionParts(b)
         for (i in 0 until maxOf(partsA.size, partsB.size)) {
             val diff = partsA.getOrElse(i) { 0 } - partsB.getOrElse(i) { 0 }
             if (diff != 0) return diff
         }
-        return 0
+        return betaNumber(a).compareTo(betaNumber(b))
     }
+
+    private fun versionParts(version: String) =
+        version.removePrefix("v").substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+
+    private fun betaNumber(version: String) = version.substringAfter("-b", "").toIntOrNull() ?: Int.MAX_VALUE
 }
