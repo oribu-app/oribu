@@ -3,6 +3,7 @@ package app.oribu.service
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 
 class SteamAppIdTest {
     private val igdb = IgdbService("", "")
@@ -32,5 +33,10 @@ class SteamAppIdTest {
         val expected = ItadDeal("Steam", 9.99, 39.99, 75, "https://example.com/deal")
         assertEquals(listOf(expected), ItadService("").parsePrices(json))
         assertEquals(emptyList<ItadDeal>(), ItadService("").parsePrices("[]"))
+    }
+
+    @Test
+    fun `the price history start has no fraction of a second`() {
+        assertEquals("2024-12-25T21:23:10Z", ItadService("").sinceParam(Instant.parse("2026-12-25T21:23:10.123456Z"), 730))
     }
 }

@@ -5,6 +5,9 @@ import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 
 data class ItadDeal(
     val store: String,
@@ -103,22 +106,14 @@ class ItadService(
         gameUuid: String,
         sinceDaysAgo: Int = 730,
     ): List<ItadPricePoint> {
-        val sinceIso =
-            java.time.Instant
-                .now()
-                .minusSeconds(sinceDaysAgo * 86_400L)
-                .toString()
-        val url = "$base/games/history/v2?key=$apiKey&id=$gameUuid&country=BR&since=${java.net.URLEncoder.encode(sinceIso, "UTF-8")}"
+        val since = java.net.URLEncoder.encode(sinceParam(Instant.now(), sinceDaysAgo), "UTF-8")
+        val url = "$base/games/history/v2?key=$apiKey&id=$gameUuid&country=BR&since=$since"
         return try {
             getList(url)
                 .mapNotNull { event ->
                     val timestamp =
                         (event["timestamp"] as? String)?.let {
-                            runCatching {
-                                java.time.Instant
-                                    .parse(it)
-                                    .toEpochMilli()
-                            }.getOrNull()
+                            runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
                         } ?: return@mapNotNull null
                     val store = (event["shop"] as? Map<*, *>)?.get("name") as? String ?: return@mapNotNull null
                     val deal = event["deal"] as? Map<*, *>
@@ -131,4 +126,10 @@ class ItadService(
             emptyList()
         }
     }
+
+    /** ITAD answers 400 to a date with fractions of a second. */
+    internal fun sinceParam(
+        now: Instant,
+        daysAgo: Int,
+    ): String = now.minus(daysAgo.toLong(), ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString()
 }
