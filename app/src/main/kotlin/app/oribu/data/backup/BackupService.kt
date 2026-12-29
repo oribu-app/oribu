@@ -74,7 +74,16 @@ object BackupService {
      * and the update check timestamp are deliberately never restored onto another install.
      */
     private val SETTINGS_STORES =
-        listOf("theme_prefs", "cover_theme_prefs", "locale_prefs", "platform_prefs", "series_scope_prefs", "tracking_prefs", "backup_prefs")
+        listOf(
+            "theme_prefs",
+            "cover_theme_prefs",
+            "locale_prefs",
+            "platform_prefs",
+            "series_scope_prefs",
+            "library_sort_prefs",
+            "tracking_prefs",
+            "backup_prefs",
+        )
     private val SENSITIVE_STORES = listOf("api_key_prefs")
 
     private const val MEDIA_CACHE_TABLE = "media_details_cache"

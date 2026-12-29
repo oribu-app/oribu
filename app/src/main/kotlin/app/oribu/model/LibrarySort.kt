@@ -28,5 +28,23 @@ enum class LibrarySort(
     }
 }
 
+data class SortChoice(
+    val sort: LibrarySort,
+    val descending: Boolean,
+) {
+    val prefValue get() = "${sort.name}:${if (descending) DESCENDING else ASCENDING}"
+
+    companion object {
+        private const val ASCENDING = "asc"
+        private const val DESCENDING = "desc"
+
+        fun fromPref(value: String?): SortChoice? {
+            val name = value?.substringBefore(':')
+            val sort = LibrarySort.entries.firstOrNull { it.name == name } ?: return null
+            return SortChoice(sort, value?.substringAfter(':') == DESCENDING)
+        }
+    }
+}
+
 /** Letters with accents sort next to the ones without. */
 private fun titleKey(item: MediaItem) = Collator.getInstance().getCollationKey(item.title)

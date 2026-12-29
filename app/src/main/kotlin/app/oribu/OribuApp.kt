@@ -2,6 +2,7 @@
 
 import android.app.Application
 import app.oribu.data.ApiKeyPreferences
+import app.oribu.data.LibrarySortPreferences
 import app.oribu.data.OnboardingPreferences
 import app.oribu.data.PlatformPreferences
 import app.oribu.data.SeriesScopePreferences
@@ -40,6 +41,7 @@ class OribuApp :
         PlatformPreferences.init(this)
         OnboardingPreferences.init(this)
         SeriesScopePreferences.init(this)
+        LibrarySortPreferences.init(this)
         StoragePreferences.init(this)
         BackupPreferences.init(this)
         TrackingPreferences.init(this)

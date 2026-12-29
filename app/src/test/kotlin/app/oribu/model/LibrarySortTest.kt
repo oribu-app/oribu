@@ -26,4 +26,13 @@ class LibrarySortTest {
         assertEquals(listOf("zorro", "Água", "azul", "Banana"), titles(LibrarySort.RATING))
         assertEquals(listOf("Água", "azul", "zorro", "Banana"), titles(LibrarySort.RATING, descending = true))
     }
+
+    @Test
+    fun `a saved choice is read back and an unknown one is ignored`() {
+        val choice = SortChoice(LibrarySort.RATING, descending = true)
+
+        assertEquals(choice, SortChoice.fromPref(choice.prefValue))
+        assertEquals(null, SortChoice.fromPref("SIZE:asc"))
+        assertEquals(null, SortChoice.fromPref(null))
+    }
 }
