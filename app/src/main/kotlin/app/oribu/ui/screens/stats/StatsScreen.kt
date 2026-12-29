@@ -35,6 +35,11 @@ class StatsViewModel : ViewModel() {
         DB.repo
             .watchAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val watchedEpisodes =
+        DB.repo
+            .watchAllEpisodes()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }
 
 fun navigateToStatsDetails(
@@ -59,6 +64,7 @@ fun StatsScreen(
     vm: StatsViewModel = viewModel(),
 ) {
     val allItems by vm.allItems.collectAsStateWithLifecycle()
+    val watchedEpisodes by vm.watchedEpisodes.collectAsStateWithLifecycle()
 
     val gamesFinishedLabel = stringResource(R.string.stats_games_finished)
     val gamesPlatinumLabel = stringResource(R.string.stats_games_platinum)
@@ -72,7 +78,7 @@ fun StatsScreen(
     val animationWatchedLabel = stringResource(R.string.stats_animation_watched)
 
     val generalStats =
-        remember(allItems) {
+        remember(allItems, watchedEpisodes) {
             val games = allItems.filter { it.type == MediaType.GAME }
             val movies = allItems.filter { it.type == MediaType.MOVIE }
             val series = allItems.filter { it.type == MediaType.SERIES }
@@ -82,6 +88,9 @@ fun StatsScreen(
             // Animação ocidental é filme/série do TMDB, contada à parte (MediaItem.isAnimation).
             val animationWatched = (movies + series).count { it.isAnimation && it.status in concludedStatuses }
 
+            val seriesIds = series.map { it.id }.toSet()
+            val seriesEpisodes = watchedEpisodes.count { it.mediaItemId in seriesIds }
+
             // Paleta categórica fixa e validada — dez cores bem distintas, uma por métrica.
             val colors = categoricalColors(10)
 
@@ -90,7 +99,7 @@ fun StatsScreen(
                 GeneralStatItem(games.count { it.status == MediaStatus.PLATINUM }, gamesPlatinumLabel, colors[1]),
                 GeneralStatItem(movies.count { it.status == MediaStatus.WATCHED }, moviesWatchedLabel, colors[2]),
                 GeneralStatItem(movies.count { it.status == MediaStatus.QUEUED }, moviesWantLabel, colors[3]),
-                GeneralStatItem(series.sumOf { it.currentProgress ?: 0 }, episodesWatchedLabel, colors[4]),
+                GeneralStatItem(seriesEpisodes, episodesWatchedLabel, colors[4]),
                 GeneralStatItem(series.count { it.status == MediaStatus.QUEUED }, seriesWantLabel, colors[5]),
                 GeneralStatItem(mangas.sumOf { it.currentProgress ?: 0 }, chaptersReadLabel, colors[6]),
                 GeneralStatItem(books.count { it.status == MediaStatus.READ }, booksReadLabel, colors[7]),
