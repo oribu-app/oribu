@@ -435,6 +435,7 @@
     <string name="service_tmdb_not_configured">TMDB não configurado — adicione um bearer token em Configurações › Integrações</string>
     <string name="service_igdb_not_configured">IGDB não configurado — adicionar client ID e secret em Configurações › Integrações habilita busca online (cache local ainda funciona)</string>
     <string name="service_igdb_auth_failed">Não foi possível autenticar no IGDB — confira o client ID e o secret em Configurações › Integrações (cache local ainda funciona)</string>
+    <string name="service_igdb_built_in_key_rejected">O IGDB recusou a chave que vem no app — adicione o seu client ID e secret em Configurações › Integrações</string>
     <string name="api_error_unauthorized">Token do %1$s inválido ou expirado — verifique suas credenciais em Configurações › Integrações</string>
     <string name="api_error_rate_limited">Limite de requisições do %1$s atingido — tente novamente em instantes</string>
     <string name="api_error_not_found">%1$s não encontrou esse item</string>

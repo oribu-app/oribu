@@ -520,7 +520,7 @@ object IgdbAuthService {
                 .post(body.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
                 .build()
         val resp = client.newCall(req).execute()
-        if (!resp.isSuccessful) throw Exception("IGDB auth error: ${resp.code}")
+        ApiHttp.errorReason(resp.code)?.let { throw ApiException("IGDB", it, resp.code) }
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         val json: Map<String, Any?> = Gson().fromJson(resp.body?.string() ?: "{}", type)
         val token =

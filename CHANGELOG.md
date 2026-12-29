@@ -151,6 +151,7 @@ The format is a simplified version of [Keep a Changelog](https://keepachangelog.
 ### Fixes
 - The price history chart of Steam games never showed up.
 - The statistics count the episodes you marked for series, which always showed zero.
+- When IGDB refuses the key that comes with the app, game search says so instead of asking you to check a key you never typed.
 - A series with new episodes on the way shows when the next one airs in Upcoming and in the calendar,
   and goes to the queue once it does, instead of waiting there until the series ends.
 - Books from Open Library showed the year, pages and publisher of a random edition, often a foreign

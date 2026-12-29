@@ -37,6 +37,7 @@ object ApiServices {
     // app, network error) — distinct from "not configured" so the UI doesn't tell a user who
     // filled in real keys that they filled in nothing.
     private var _igdbAuthFailed = false
+    private var _igdbBuiltInKeyRejected = false
 
     // ── Initialization ────────────────────────────────────────────────────────
 
@@ -84,15 +85,20 @@ object ApiServices {
                             runCatching { IgdbAuthService.getAccessToken(appContext, clientId, clientSecret).accessToken }.getOrNull()
                         }
                 }.fold(
-                    onSuccess = { _igdbAuthFailed = false },
+                    onSuccess = {
+                        _igdbAuthFailed = false
+                        _igdbBuiltInKeyRejected = false
+                    },
                     onFailure = {
                         _igdb = null
                         _igdbAuthFailed = true
+                        _igdbBuiltInKeyRejected = isBuiltInKeyRejected(it, secrets, Secrets.load(context))
                     },
                 )
             } else {
                 _igdb = null
                 _igdbAuthFailed = false
+                _igdbBuiltInKeyRejected = false
             }
 
             // Manga
@@ -215,6 +221,7 @@ object ApiServices {
     val tmdbAvailable get() = _tmdb != null
     val igdbAvailable get() = _igdb != null
     val igdbAuthFailed get() = _igdbAuthFailed
+    val igdbBuiltInKeyRejected get() = _igdbBuiltInKeyRejected
     val steamAvailable get() = _steam != null
     val psnAvailable get() = _psn != null
     val itadAvailable get() = _itad != null
@@ -222,6 +229,17 @@ object ApiServices {
     val retroAchievementsAvailable get() = _retroAchievements != null
     val hardcoverAvailable get() = _hardcover != null
     val gameSearchAvailable get() = _gameSearch != null
+
+    /** Twitch answers 400 to an unknown client id and 403 to a wrong secret. */
+    internal fun isBuiltInKeyRejected(
+        error: Throwable,
+        used: Secrets,
+        bundled: Secrets,
+    ): Boolean =
+        error is ApiException &&
+            error.httpCode in setOf(400, 401, 403) &&
+            used.igdbClientId == bundled.igdbClientId &&
+            used.igdbClientSecret == bundled.igdbClientSecret
 
     // ── Config validation ─────────────────────────────────────────────────────
 
@@ -233,6 +251,7 @@ object ApiServices {
 
             MediaType.GAME -> {
                 when {
+                    igdbBuiltInKeyRejected -> ServiceUnavailableReason.IGDB_BUILT_IN_KEY_REJECTED
                     igdbAuthFailed -> ServiceUnavailableReason.IGDB_AUTH_FAILED
                     !igdbAvailable -> ServiceUnavailableReason.IGDB_NOT_CONFIGURED
                     else -> null
@@ -251,4 +270,5 @@ enum class ServiceUnavailableReason(
     TMDB_NOT_CONFIGURED(R.string.service_tmdb_not_configured),
     IGDB_NOT_CONFIGURED(R.string.service_igdb_not_configured),
     IGDB_AUTH_FAILED(R.string.service_igdb_auth_failed),
+    IGDB_BUILT_IN_KEY_REJECTED(R.string.service_igdb_built_in_key_rejected),
 }
