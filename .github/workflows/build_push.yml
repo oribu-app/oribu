@@ -73,7 +73,7 @@ jobs:
         run: ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "build-tools;36.1.0" "platforms;android-37.0"
 
       - name: Set up CHANGELOG parser
-        uses: taiki-e/install-action@f97bb30dec1c92f790ec3caac1b3031a9e824c27 # parse-changelog
+        uses: taiki-e/install-action@c8f473a82ce2656e18f60b2faf2b3faaf507d5fb # parse-changelog
 
       - name: Copy CI gradle.properties
         run: |
@@ -264,7 +264,7 @@ jobs:
 
       - name: Create Release
         if: env.STAGE == 'release' || env.STAGE == 'beta'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: ${{ env.VERSION_TAG }}
           name: Oribu ${{ env.VERSION_TAG }}
@@ -324,7 +324,7 @@ jobs:
       # release list limited to stable/beta so it stays clean once the website links to it.
       - name: Create Nightly
         if: env.STAGE == 'nightly'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           token: ${{ secrets.NIGHTLY_PAT }}
           repository: oribu-app/oribu-nightly
@@ -369,7 +369,7 @@ jobs:
       # separately from release_published.yml when a maintainer actually publishes them.
       - name: Notify website of new nightly
         if: env.STAGE == 'nightly'
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4
+        uses: peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d # v4
         with:
           token: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
           repository: oribu-app/oribu-app.github.io
